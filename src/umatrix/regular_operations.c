@@ -15,17 +15,84 @@ void u_fill(U_Matrix *m, double val){
         if(m->elem == ELE_CMPX){
             m->data[index * 2 + 1] = 0.0;
         }
-        if(m->elem == ELE_CMPX_TAA){
+        if(m->elem == ELE_CMPX_SoA){
             m->data_imag[index] = 0.0;
         }
     }
 }
 
-void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val);
+void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
+    if(!((m->storage == S_DENSE) || (m->storage == S_VECTOR))){
+        UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
+    }
+    
+    if(!(m->elem == ELE_REAL)){
+        UM_ASSERT_MSG_LOGICAL(0, "cannot fill real matrix with a complex val");
+    }
+    
+    for(int32_t index = 0; index < m->capacity; ++index){
+        m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = real_val;
+        if(m->elem == ELE_CMPX){
+            m->data[index * 2 + 1] = imag_val;
+        }
+        if(m->elem == ELE_CMPX_SoA){
+            m->data_imag[index] = imag_val;
+        }
+    }
+}
 
-void u_zeros(U_Matrix *m);
+void u_zeros(U_Matrix *m){
+    switch (m->storage){
+    case S_DENSE:
+    case S_VECTOR:{
+        for(int32_t index; index < m->capacity; ++index){
+            m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = 0.0;
+            if(m->elem == ELE_CMPX){
+                m->data[index * 2 + 1] = 0.0;
+            }
+            if(m->data_imag){
+                m->data_imag[index] = 0.0;
+            }
+        }
+        break;
+    }
+    case S_SPARSE_COO:
+    case S_SPARSE_CSR:
+    case S_VEC_SPARSE_COO:
+        UM_ASSERT_MSG_LOGICAL(0, "a sparse matrix is already defines as zero");
+        break;
+    }
+}
 
-void u_identity(U_Matrix *m);
+void u_identity(U_Matrix *m){
+    switch (m->storage) {
+    case S_DENSE:
+    case S_VECTOR:{
+        for(int32_t i = 0; i < m->rows; ++i){
+            for(int32_t j = 0; j < m->cols; ++j){
+                int32_t index = (i * m->cols + j) 
+                    * (m->elem == ELE_CMPX ? 2 : 1);
+                m->data[index] = (i == j ? 1.0 : 0.0);
+                if(m->elem == ELE_CMPX){
+                    m->data[index + 1] = 0.0;
+                }
+                if(m->data_imag){
+                    m->data_imag[index] = 0.0;
+                }
+            }
+        }
+    }
+    case S_SPARSE_COO:{
+        for(int32_t i = 0; i < m->rows; ++i){
+            
+        }
+    }
+    case S_SPARSE_CSR:
+    
+    case S_VEC_SPARSE_COO:
+        break;
+    }
+}
 
 void u_transpose(U_Matrix *T, U_Matrix a);
 

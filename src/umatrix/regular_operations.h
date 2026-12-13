@@ -8,7 +8,7 @@
 
 /* fill matrix with a value */
 void u_fill(U_Matrix *m, double val);
-void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val);
+void u_fill_cmpx(U_Matrix *m, double real_val, double imag_val);
 
 /* fill all values in matrix as zero */
 void u_zeros(U_Matrix *m);

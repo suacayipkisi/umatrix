@@ -18,7 +18,7 @@ typedef enum U_Storage {
 typedef enum U_Elem {
     ELE_REAL = 0,
     ELE_CMPX,			/* re, im, re, im, ... */
-    ELE_CMPX_TAA,		/* re, re, re, ..., im, im, im, ... */
+    ELE_CMPX_SoA,		/* re, re, re, ..., im, im, im, ... */
 } U_Elem;
 
 typedef struct U_Matrix {
@@ -28,11 +28,12 @@ typedef struct U_Matrix {
     int32_t cols;
 
     /* sparse only, all zero / NULL for dense */
-    int32_t nnz;		    /* num of stored values, -1 if matrix isn't sparse */
-    int32_t capacity;   /* default 9 for sparse */
     int32_t sorted;     /* default 1 if matrix is dense */
     int32_t *row_idx;   /* NULL if it is dense */
     int32_t *col_idx;   /* NULL if it is dense */
+    
+    int64_t nnz;		    /* num of stored values, -1 if matrix isn't sparse */
+    int64_t capacity;   /* default 9 for sparse */
     
     double *data;		/* dense: rows*cols values, sparse: nnz values.
                  		 * (x2 for complex values)
@@ -94,7 +95,7 @@ static inline const char *u_get_ele_type(U_Matrix *m){
     switch (m->elem){
     case ELE_REAL:          return "REAL";
     case ELE_CMPX:          return "COMPLEX";
-    case ELE_CMPX_TAA:      return "COMPLEX_TAA";
+    case ELE_CMPX_SoA:      return "COMPLEX_TAA";
     }
     return "unknown error";
 }
@@ -129,6 +130,12 @@ void u_free_null(U_Matrix *m);
 
 /* copy a matrix, returns a matrix */
 U_Matrix u_copy(U_Matrix *m);
+
+/* set a value in a sparse matrix */
+void u_set_val(U_Matrix *m, double val);
+
+/* set a complex value in asparse matrix */
+void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
 
 
 

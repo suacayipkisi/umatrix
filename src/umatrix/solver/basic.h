@@ -4,13 +4,13 @@
 #ifndef BASIC_H_
 #define BASIC_H_
 
-#include "../elemental.h"
+#include "umatrix/matrix_types.h"
 
 #include <complex.h>
 
 // Gaussian elimination
-double um_det(U_Matrix *a);
-int um_inverse(U_Matrix *dst, U_Matrix *a);   // returns 0 if singular
-int um_solve(U_Matrix *x, U_Matrix *a, U_Matrix *b); // solves a * x = b
+double u_det(U_Matrix *a);
+int u_inverse(U_Matrix *dst, U_Matrix *a);   // returns 0 if singular
+int u_solve(U_Matrix *x, U_Matrix *a, U_Matrix *b); // solves a * x = b
 
 #endif // BASIC_H_

@@ -134,7 +134,7 @@ U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 			m.data = malloc((size_t)alloc_size * 2);
 			m.data_imag = NULL;
 			break;
-		case ELE_CMPX_TAA:
+		case ELE_CMPX_SoA:
 			m.data = malloc((size_t)alloc_size);
 			m.data_imag = malloc((size_t)alloc_size);
 			UM_ASSERT_MSG_MEMORY(m.data_imag != NULL,
@@ -167,7 +167,7 @@ U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 			m.data = malloc((size_t)alloc_size * 2);
 			m.data_imag = NULL;
 			break;
-		case ELE_CMPX_TAA:
+		case ELE_CMPX_SoA:
 			m.row_idx = malloc((size_t)idx_alloc_size);
 			m.col_idx = malloc((size_t)idx_alloc_size);
 			m.data = malloc((size_t)alloc_size);
@@ -218,7 +218,7 @@ int u_reserve(U_Matrix *m, int32_t new_capacity){
 		);
 		if(!temp) return false;
 		m->data = temp;
-		if(m->elem == ELE_CMPX_TAA){
+		if(m->elem == ELE_CMPX_SoA){
 			double *temp_imag = realloc(m->data_imag, (size_t)new_capacity
 			* sizeof(*m->data_imag)
 		);
@@ -299,6 +299,10 @@ U_Matrix u_copy(U_Matrix *m){
 	} else {new.col_idx = NULL;}
 	return new;
 }
+
+void u_set_val(U_Matrix *m, double val);
+
+void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
 
 
 
