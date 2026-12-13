@@ -34,7 +34,9 @@ void u_convert_matrix_type(U_Matrix *m,
 );
 
 void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
+void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
+    double real_val, double imag_val
+);
 
 
 
@@ -81,24 +83,31 @@ void ux_identity_cmpx(U_Matrix_X_Cmpx *m);
 
 /* transpose the matrix */
 void ux_transpose(U_Matrix_X *T, U_Matrix_X a);
-void ux_transposecmpx(U_Matrix_X_Cmpx *T, U_Matrix_X_Cmpx a);
+void ux_transpose_cmpx(U_Matrix_X_Cmpx *T, U_Matrix_X_Cmpx a);
 
 /* convert a real matrix to the complex matrix */
 void ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
-/* give order to a sparse matrix (COO or CSR) */
-void u_give_order(U_Matrix *m);
+void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 
-/* convert a matrix's type. 
- * Some converting options are not available
- * (like converting a complex matrix to a real matrix) 
- */
-void u_convert_matrix_type(U_Matrix *m,
-    U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
+void ux_set_val_cmpx(U_Matrix_X *m, int32_t i, int32_t j,
+    double real_val, double imag_val
 );
 
-void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
+/* 
+ * BASIC MATRIX OPERATIONS
+ */
+
+
+void ux_add(U_Matrix_X *c, U_Matrix_X *a, U_Matrix_X *b);
+
+void ux_sub(U_Matrix_X *c, U_Matrix_X*a, U_Matrix_X *b);
+
+void ux_scale(U_Matrix_X *b, U_Matrix_X *a, double k);
+
+void ux_scale_cmpx(U_Matrix_X *b, U_Matrix_X *a, double k_real, double k_imag);
+
+void ux_mult(U_Matrix_X *c, U_Matrix_X *a, U_Matrix_X *b);
 
 
 #endif
