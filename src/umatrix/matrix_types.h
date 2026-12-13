@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 suacayipkisi
+
+#ifndef MATRIX_TYPES_H
+#define MATRIX_TYPES_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+typedef enum U_Storage {
+    S_DENSE = 0,
+    S_SPARSE_COO,		/* row_idx[nnz], col_idx[nnz] */
+    S_SPARSE_CSR,		/* row_idx[rows + 1] (row_ptr), col_idx[nnz] */
+    S_VECTOR,           /* vectors are just matrices */
+    S_VEC_SPARSE_COO,
+} U_Storage;
+
+typedef enum U_Elem {
+    ELE_REAL = 0,
+    ELE_CMPX,			/* re, im, re, im, ... */
+    ELE_CMPX_TAA,		/* re, re, re, ..., im, im, im, ... */
+} U_Elem;
+
+typedef struct U_Matrix {
+    U_Storage storage;
+    U_Elem elem;
+    int32_t rows;
+    int32_t cols;
+
+    /* sparse only, all zero / NULL for dense */
+    int32_t nnz;		    /* num of stored values, -1 if matrix isn't sparse */
+    int32_t capacity;   /* default 9 for sparse */
+    int32_t sorted;     /* default 1 if matrix is dense */
+    int32_t *row_idx;   /* NULL if it is dense */
+    int32_t *col_idx;   /* NULL if it is dense */
+    
+    double *data;		/* dense: rows*cols values, sparse: nnz values.
+                 		 * (x2 for complex values)
+                 		 */
+    double *data_imag;  /* for only complex values if matrix is TAA */
+} U_Matrix;
+
+typedef U_Matrix U_Vector;
+
+/* 
+ * Triplets are special data type for sparse matrices.
+ * Instead of using a triplet array, use sparse_coo matrix container
+ */
+
+typedef struct U_Triplet{
+    int32_t row_idx;
+    int32_t col_idx;
+    double value;
+} U_Triplet;
+typedef struct U_Triplet_Cmpx{
+    int32_t row_idx;
+    int32_t col_idx;
+    double real_val;
+    double cmpx_val;
+} U_Triplet_Cmpx;
+
+/* REACHING AN INDEX AT MATRIX (i, j)
+ * 
+ * regular 					(i * cols + j)
+ 
+ * regular cmpx real val 	(2 * (i * cols + j))
+ * regular cmpx imag val		(2 * (i * cols + j)) + 1
+ 
+ * regular cmpx taa real val	(i * stride + j)
+ * regular cmpx taa imag val	(i * stride + j) + (cols * rows)
+ 
+ * sparse vals -> they has their own search functions
+ * one rule for sparse vals: if a sparse cmpx matrix val is not cmpx,you need
+ * to consider or ensure there is a imag value defined as 0.0 and it
+ * has an address
+ 
+ * sparse cmxp imag val		(real_val + 1)
+ * sparse cmpx taa imag val	(real_val + size_of_sparse) size of sparse defined
+ * in matrix struct 
+ */
+
+static inline const char *u_get_store_type(U_Matrix *m){
+    switch (m->storage){
+    case S_DENSE:           return "DENSE_MATRIX";
+    case S_SPARSE_COO:      return "SPARSE_COO_MATRIX";
+    case S_SPARSE_CSR:      return "SPARSE_CSR_MATRIX";
+    case S_VECTOR:          return "VECTOR";
+    case S_VEC_SPARSE_COO:  return "VECTOR_COO";
+    }
+    return "unknown error";
+}
+
+static inline const char *u_get_ele_type(U_Matrix *m){
+    switch (m->elem){
+    case ELE_REAL:          return "REAL";
+    case ELE_CMPX:          return "COMPLEX";
+    case ELE_CMPX_TAA:      return "COMPLEX_TAA";
+    }
+    return "unknown error";
+}
+
+
+/* ========================================================================== */
+
+
+/* a vector is a col vector originally */
+static inline int u_is_row_vector(const U_Matrix *m) { return m->rows == 1; }
+static inline int u_is_col_vector(const U_Matrix *m) { return m->cols == 1; }
+static inline int u_is_vector(const U_Matrix *m)
+{
+    return m->rows == 1 || m->cols == 1;
+}
+
+/* O(N) for dense
+ * O(logN) for sparse_coo
+ */
+double *u_at(U_Matrix *m, int32_t i, int32_t j);
+
+/* set infos and allocate memory for matrix */
+U_Matrix u_init(U_Storage store_type, U_Elem ele_type,
+    int32_t rows, int32_t cols
+);
+
+/* for sparse matrices, reserve */
+int u_reserve(U_Matrix *m, int32_t new_container_size);
+
+/* release memory to delete matrix */
+void u_free_null(U_Matrix *m);
+
+/* copy a matrix, returns a matrix */
+U_Matrix u_copy(U_Matrix *m);
+
+
+
+
+
+
+/* ========================================================================== */
+/* ========================================================================== */
+/* ===SMALL TYPES============================================================ */
+
+
+
+
+
+
+/* SMALL TYPES
+ * 
+ * Small types are exist for making calculations with small matrix and vectors
+ * regular U_Matrix type is exist for something like FEM(finite element method)
+ * which is requires huge matrices for making calculations.
+ *
+ * If our matrices are not that big, we do not need to use this overengineered
+ * method
+ * Instead we may need smaller but too many matrices in some circumstances. 
+ * Then we need to define methods for these small matrices and vectors too.
+ */
+
+typedef struct U_Matrix_X{
+    int32_t rows;
+    int32_t cols;
+    double *data;
+} U_Matrix_X;
+
+typedef U_Matrix_X U_Vector_X;
+
+/* if data_imag = NULL, that meana values are stored in data as
+ *                                                       (re+im, re+im, ...)
+ */
+typedef struct U_Matrix_X_Cmpx{
+    int32_t rows;
+    int32_t cols;
+    double *data;
+    double *data_imag;
+} U_Matrix_X_Cmpx;
+
+typedef U_Matrix_X_Cmpx U_Vector_X_Cmpx;
+
+/* a vector is a col vector originally */
+static inline int ux_is_row_vector(const U_Matrix *m) { return m->rows == 1; }
+static inline int ux_is_col_vector(const U_Matrix *m) { return m->cols == 1; }
+static inline int ux_is_vector(const U_Matrix *m)
+{
+    return m->rows == 1 || m->cols == 1;
+}
+
+/* O(N) for dense
+ * O(logN) for sparse_coo
+ */
+double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);
+double *ux_at_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j);
+
+/* set infos and allocate memory for matrix */
+U_Matrix_X ux_init(int32_t rows, int32_t cols);
+U_Matrix_X_Cmpx ux_init_cmpx(int32_t rows, int32_t cols, int is_SoA);
+
+/* release memory to delete matrix */
+void ux_free_null(U_Matrix_X *m);
+void ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
+
+/* copy a matrix, returns a matrix */
+U_Matrix_X ux_copy(U_Matrix_X *m);
+U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m);
+
+#endif
