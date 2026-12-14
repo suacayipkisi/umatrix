@@ -9,48 +9,38 @@
 #include <stdlib.h>
 #include <string.h>
 
-static double *search_val_at_row_index_coo(U_Matrix *m,
-	int32_t i, int32_t j, int32_t index_middle
+static void *um_alloc_array(int64_t count, size_t elem_size){
+	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
+	return malloc(count == 0 ? 1 : (size_t)count * elem_size);
+}
+
+static void *um_dup_array(const void *src, int64_t alloc_count,
+	int64_t copy_count, size_t elem_size
 ){
-	int32_t temp_index = index_middle;
-	while(m->row_idx[temp_index] == i){
-		if(m->col_idx[temp_index] == j){
-			return &m->data[m->elem == ELE_CMPX ? 2 * temp_index : temp_index];
-		}
-		temp_index--;
+	void *dst = um_alloc_array(alloc_count, elem_size);
+	if(dst != NULL && copy_count > 0){
+		memcpy(dst, src, (size_t)copy_count * elem_size);
 	}
-	temp_index = index_middle + 1;
-	while(m->row_idx[temp_index] == i){
-		if(m->col_idx[temp_index] == j){
-			return &m->data[m->elem == ELE_CMPX ? 2 * temp_index : temp_index];
-		}
-		temp_index++;
-	}
-	return NULL;	
+	return dst;
+}
+
+static int64_t coo_lower_bound_row(const U_Matrix *m, int32_t i){
+    int64_t lo = 0, hi = m->nnz;          /* half-open range [lo, hi) */
+    while (lo < hi) {
+        const int64_t mid = lo + (hi - lo) / 2;
+        if (m->row_idx[mid] < i) lo = mid + 1;
+        else                     hi = mid;
+    }
+    return lo;
 }
 
 static double *search_index_coo(U_Matrix *m, int32_t i, int32_t j){
-	int32_t index_low = 0;
-	int32_t index_high = m->nnz - 1;
-	while(1){
-		int32_t index_middle = (index_high + index_low) / 2;
-		if(index_high - index_low < 32){
-			for(int32_t index = index_low; index <= index_high; ++index){
-				if(m->row_idx[index] == i){
-					return search_val_at_row_index_coo(m, i, j, index);
-				}
-			}
-		}
-		if(m->row_idx[index_middle] == i) {
-			return search_val_at_row_index_coo(m, i, j, index_middle);
-		}
-		else if(m->row_idx[index_middle] > i){
-			index_high = index_middle;
-		}
-		else if(m->row_idx[index_middle] < i){
-			index_low = index_middle;
-		}
-	}			
+	for (int64_t k = coo_lower_bound_row(m, i);
+			k < m->nnz && m->row_idx[k] == i;
+			++k) {
+		if (m->col_idx[k] == j)
+			return &m->data[m->elem == ELE_CMPX ? 2 * k : k];
+    }
 	return NULL;
 }
 
@@ -64,13 +54,13 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 		if((row_e - row_b) < 32){
 			for(int32_t index = row_b; index < row_e; ++index){
 				if(m->col_idx[index] == j){
-					return &m->data[m->elem == ELE_CMPX ? 2 * index : index];
+					return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
 				}
 			}
 			return NULL;
 		}
 		if(m->col_idx[index_middle] == j){
-			return &m->data[m->elem == ELE_CMPX ? 2 * row_b : row_b];
+			return &m->data[index_middle * (m->elem == ELE_CMPX ? 2 : 1)];
 		}
 		else if(m->col_idx[index_middle] > j){
 			row_e = index_middle;
@@ -110,6 +100,10 @@ double *u_at(U_Matrix *m, int32_t i, int32_t j){
 U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 ){
+	UM_ASSERT_MSG_LOGICAL(rows <= 0 || cols <= 0,
+		"row and column info cannot be zero or negative. given:(%ddx%d)",
+		rows, cols
+	);
 	U_Matrix m;
 	m.storage = storage_type;
 	m.elem = ele_type;
@@ -151,25 +145,25 @@ U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 		m.nnz = 0;
 		m.capacity = 9;
 		m.sorted = 0;
-		int32_t alloc_size = 9 * (int32_t)sizeof(*m.data);
-		int32_t idx_alloc_size = 9 * (int32_t)sizeof(*m.row_idx);
+		size_t alloc_size = 9 * sizeof(*m.data);
+		
+		if(storage_type == S_SPARSE_CSR){
+			m.row_idx = calloc((size_t)rows + 1, sizeof(*m.row_idx));
+		} else {
+			m.row_idx = malloc(9 * sizeof(*m.col_idx));
+		}
+    		m.col_idx = malloc(9 * sizeof(*m.col_idx));
 		
 		switch (ele_type) {
 		case ELE_REAL:
-			m.row_idx = malloc((size_t)idx_alloc_size);
-			m.col_idx = malloc((size_t)idx_alloc_size);
 			m.data = malloc((size_t)alloc_size);
 			m.data_imag = NULL;
 			break;
 		case ELE_CMPX:
-			m.row_idx = malloc((size_t)idx_alloc_size);
-			m.col_idx = malloc((size_t)idx_alloc_size);
 			m.data = malloc((size_t)alloc_size * 2);
 			m.data_imag = NULL;
 			break;
 		case ELE_CMPX_SoA:
-			m.row_idx = malloc((size_t)idx_alloc_size);
-			m.col_idx = malloc((size_t)idx_alloc_size);
 			m.data = malloc((size_t)alloc_size);
 			m.data_imag = malloc((size_t)alloc_size);
 			UM_ASSERT_MSG_MEMORY(m.data_imag != NULL,
@@ -178,7 +172,7 @@ U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 			);
 			break;
 		}
-		UM_ASSERT_MSG_MEMORY(m.col_idx != NULL || m.row_idx != NULL,
+		UM_ASSERT_MSG_MEMORY(m.col_idx != NULL && m.row_idx != NULL,
 			"failed to allocate %dx%d %s %s",
 			rows, cols, u_get_store_type(&m), u_get_ele_type(&m)
 		);
@@ -218,13 +212,24 @@ int u_reserve(U_Matrix *m, int32_t new_capacity){
 		);
 		if(!temp) return false;
 		m->data = temp;
+		
 		if(m->elem == ELE_CMPX_SoA){
-			double *temp_imag = realloc(m->data_imag, (size_t)new_capacity
-			* sizeof(*m->data_imag)
-		);
+			double *temp_imag = realloc(m->data_imag,
+				(size_t)new_capacity * sizeof(*m->data_imag));
+			
 			if(!temp_imag) return false;
 			m->data_imag = temp_imag;
 		}
+		
+		int32_t *row_temp = realloc(m->row_idx,
+			(size_t)new_capacity * sizeof(m->row_idx));
+		if(!row_temp) return false;
+		m->row_idx = row_temp;
+		
+		int32_t *col_temp = realloc(m->col_idx,
+			(size_t)new_capacity * sizeof(m->col_idx));
+		if(!col_temp) return false;
+		m->col_idx = col_temp;
 		break;
 	}
 	}
@@ -257,47 +262,68 @@ void u_free_null(U_Matrix *m){
 }
 
 U_Matrix u_copy(U_Matrix *m){
-	U_Matrix new;
-	new.storage = m->storage;
-	new.elem = m->elem;
-	new.rows = m->rows;
-	new.cols = m->cols;
-	new.nnz = m->nnz;
-	new.capacity = m->capacity;
-	new.sorted = m->sorted;
-	
-	int32_t size = m->capacity;
-	double *temp = malloc((size_t)size);
-	UM_ASSERT_MSG_MEMORY(temp, "matrix allocation failure while copy");
-	memcpy(temp, m->data, (m->elem == ELE_CMPX ? 2 : 1) * (size_t)size);
-	UM_ASSERT_MSG_MEMORY(temp[size - 1] == m->data[size - 1],
-		"copy failure while matrix copy"
+	U_Matrix out = {0};
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return out;
+	}
+
+	const int is_dense = (m->storage == S_DENSE || m->storage == S_VECTOR);
+	const int64_t vals_per_elem = (m->elem == ELE_CMPX ? 2 : 1);
+	const int64_t used = is_dense ? m->capacity : m->nnz;
+
+	if(used < 0 || used > m->capacity){
+		UM_ASSERT_MSG_LOGICAL(0, "inconsistent matrix: nnz %lld, capacity %lld",
+			(long long)m->nnz, (long long)m->capacity
+		);
+		return out;
+	}
+
+	out = *m;
+	out.data = NULL;
+	out.data_imag = NULL;
+	out.row_idx = NULL;
+	out.col_idx = NULL;
+
+	out.data = um_dup_array(m->data, m->capacity * vals_per_elem,
+		used * vals_per_elem, sizeof(*m->data)
 	);
-	if(m->data_imag){
-		double *temp_imag = malloc((size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_imag, "matrix allocation failure while copy");
-		memcpy(temp_imag, m->data_imag, (size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_imag[size - 1] == m->data_imag[size - 1],
-			"copy failure while matrix copy"
+	int ok = (out.data != NULL);
+
+	if(ok && m->data_imag != NULL){
+		out.data_imag = um_dup_array(m->data_imag, m->capacity, used,
+			sizeof(*m->data_imag)
 		);
-	} else {new.data_imag = NULL;}
-	if(m->row_idx){
-		double *temp_row = malloc((size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_row, "matrix allocation failure while copy");
-		memcpy(temp_row, m->	row_idx, (size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_row[size - 1] == m->row_idx[size - 1],
-			"copy failure while matrix copy"
+		ok = (out.data_imag != NULL);
+	}
+	if(ok && m->row_idx != NULL){
+		if(m->storage == S_SPARSE_CSR){
+			const int64_t n_ptr = (int64_t)m->rows + 1;
+			out.row_idx = um_dup_array(m->row_idx, n_ptr, n_ptr,
+				sizeof(*m->row_idx)
+			);
+		} else {
+			out.row_idx = um_dup_array(m->row_idx, m->capacity, used,
+				sizeof(*m->row_idx)
+			);
+		}
+		ok = (out.row_idx != NULL);
+	}
+	if(ok && m->col_idx != NULL){
+		out.col_idx = um_dup_array(m->col_idx, m->capacity, used,
+			sizeof(*m->col_idx)
 		);
-	} else {new.row_idx = NULL;}
-	if(m->col_idx){
-		double *temp_col = malloc((size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_col, "matrix allocation failure while copy");
-		memcpy(temp_col, m->col_idx, (size_t)size);
-		UM_ASSERT_MSG_MEMORY(temp_col[size - 1] == m->col_idx[size - 1],
-			"copy failure while matrix copy"
+		ok = (out.col_idx != NULL);
+	}
+
+	if(!ok){
+		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d %s %s",
+			m->rows, m->cols, u_get_store_type(m), u_get_ele_type(m)
 		);
-	} else {new.col_idx = NULL;}
-	return new;
+		u_free_null(&out);
+		return (U_Matrix){0};
+	}
+	return out;
 }
 
 void u_set_val(U_Matrix *m, double val);
@@ -386,31 +412,53 @@ void ux_free_null_cmpx(U_Matrix_X_Cmpx *m){
 }
 
 U_Matrix_X ux_copy(U_Matrix_X *m){
-	U_Matrix_X new;
-	new.rows = m->rows;
-	new.cols = m->cols;
-	
-	int32_t size = new.rows * new.cols;
-	double *temp = malloc((size_t)size);
-	UM_ASSERT_MSG_MEMORY(temp, "matrix allocation failure while copy");
-	memcpy(temp, m->data, (size_t)size);
-	UM_ASSERT_MSG_MEMORY(temp[size - 1] == m->data[size - 1],
-		"copy failure while matrix copy"
-	);
-	return new;
+	U_Matrix_X out = {0};
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return out;
+	}
+
+	const int64_t count = (int64_t)m->rows * m->cols;
+	out.data = um_dup_array(m->data, count, count, sizeof(*m->data));
+	if(out.data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d small matrix",
+			m->rows, m->cols
+		);
+		return out;
+	}
+	out.rows = m->rows;
+	out.cols = m->cols;
+	return out;
 }
 
 U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m){
-	U_Matrix_X_Cmpx new;
-	new.rows = m->rows;
-	new.cols = m->cols;
-	
-	int32_t size = new.rows * new.cols;
-	double *temp = malloc((size_t)size * 2);
-	UM_ASSERT_MSG_MEMORY(temp, "matrix allocation failure while copy");
-	memcpy(temp, m->data, (size_t)size * 2);
-	UM_ASSERT_MSG_MEMORY(temp[size - 1] == m->data[size - 1],
-		"copy failure while matrix copy"
-	);
-	return new;
+	U_Matrix_X_Cmpx out = {0};
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return out;
+	}
+
+	const int64_t count = (int64_t)m->rows * m->cols;
+	const int is_soa = (m->data_imag != NULL);
+	const int64_t n_data = is_soa ? count : 2 * count;
+
+	out.data = um_dup_array(m->data, n_data, n_data, sizeof(*m->data));
+	if(out.data != NULL && is_soa){
+		out.data_imag = um_dup_array(m->data_imag, count, count,
+			sizeof(*m->data_imag)
+		);
+		if(out.data_imag == NULL){
+			free(out.data);
+			out.data = NULL;
+		}
+	}
+	if(out.data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d complex small matrix",
+			m->rows, m->cols
+		);
+		return out;
+	}
+	out.rows = m->rows;
+	out.cols = m->cols;
+	return out;
 }

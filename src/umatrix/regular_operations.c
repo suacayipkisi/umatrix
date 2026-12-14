@@ -26,7 +26,7 @@ void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
     }
     
-    if(!(m->elem == ELE_REAL)){
+    if(m->elem == ELE_REAL){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill real matrix with a complex val");
     }
     
@@ -45,7 +45,7 @@ void u_zeros(U_Matrix *m){
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
-        for(int32_t index; index < m->capacity; ++index){
+        for(int32_t index = 0; index < m->capacity; ++index){
             m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = 0.0;
             if(m->elem == ELE_CMPX){
                 m->data[index * 2 + 1] = 0.0;
@@ -81,6 +81,7 @@ void u_identity(U_Matrix *m){
                 }
             }
         }
+        break;
     }
     case S_SPARSE_COO:{
         for(int32_t i = 0; i < m->rows; ++i){
@@ -102,12 +103,6 @@ void u_give_order(U_Matrix *m);
 
 void u_convert_matrix_type(U_Matrix *m,
     U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
-);
-
-void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
-
-void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
-    double real_val, double imag_val
 );
 
 void u_add(U_Matrix *c, U_Matrix *a, U_Matrix *b);

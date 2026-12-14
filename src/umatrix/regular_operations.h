@@ -33,11 +33,6 @@ void u_convert_matrix_type(U_Matrix *m,
     U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
 );
 
-void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
-void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
-    double real_val, double imag_val
-);
-
 
 
 /* 
