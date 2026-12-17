@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum U_Storage {
+typedef enum U_Storage{
     S_DENSE = 0,
     S_SPARSE_COO,		/* row_idx[nnz], col_idx[nnz] */
     S_SPARSE_CSR,		/* row_idx[rows + 1] (row_ptr), col_idx[nnz] */
@@ -15,31 +15,39 @@ typedef enum U_Storage {
     S_VEC_SPARSE_COO,
 } U_Storage;
 
-typedef enum U_Elem {
+typedef enum U_Elem{
     ELE_REAL = 0,
     ELE_CMPX,			/* re, im, re, im, ... */
     ELE_CMPX_SoA,		/* re, re, re, ..., im, im, im, ... */
 } U_Elem;
 
-typedef struct U_Matrix {
+/* variatin default 0 | -1 if released(freenull) | -2 if have init problem */
+/* capacity default 9 */
+typedef struct U_Matrix{
+    int32_t variation;  /* all changes increases variation */
     U_Storage storage;
     U_Elem elem;
     int32_t rows;
     int32_t cols;
 
-    /* sparse only, all zero / NULL for dense */
+    /* sparse only, all zero | NULL for dense */
     int32_t sorted;     /* default 1 if matrix is dense */
     int32_t *row_idx;   /* NULL if it is dense */
     int32_t *col_idx;   /* NULL if it is dense */
     
-    int64_t nnz;		    /* num of stored values, -1 if matrix isn't sparse */
+    int64_t nnz;		    /* num of stored values | -1 if matrix isn't sparse */
     int64_t capacity;   /* default 9 for sparse */
     
-    double *data;		/* dense: rows*cols values, sparse: nnz values.
+    double *data;		/* dense: rows*cols values | sparse: nnz values.
                  		 * (x2 for complex values)
                  		 */
     double *data_imag;  /* for only complex values if matrix is TAA */
 } U_Matrix;
+
+typedef struct U_INDEX_ADDRESS{
+    int32_t variation_num;
+    double *address;
+} U_INDEX_ADDRESS;
 
 typedef U_Matrix U_Vector;
 
@@ -115,21 +123,27 @@ static inline int u_is_vector(const U_Matrix *m)
 /* O(N) for dense
  * O(logN) for sparse_coo
  */
-double *u_at(U_Matrix *m, int32_t i, int32_t j);
+U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j);
 
-/* set infos and allocate memory for matrix */
-U_Matrix u_init(U_Storage store_type, U_Elem ele_type,
+/* set infos and allocate memory for matrix, 1 if success */
+int u_init(U_Matrix *m, U_Storage store_type, U_Elem ele_type,
     int32_t rows, int32_t cols
 );
 
-/* for sparse matrices, reserve */
+/* for sparse matrices, reserve
+ * 1 if success
+ * variation does not changes if a memory or logical problem occours
+ * return success increases variation
+ */
 int u_reserve(U_Matrix *m, int32_t new_container_size);
 
-/* release memory to delete matrix */
-void u_free_null(U_Matrix *m);
+/* release memory to delete matrix, 1 if success
+ * sets variation as -1
+ */
+int u_free_null(U_Matrix *m);
 
 /* copy a matrix, returns a matrix */
-U_Matrix u_copy(U_Matrix *m);
+int u_copy(U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
 void u_set_val(U_Matrix *m, double val);

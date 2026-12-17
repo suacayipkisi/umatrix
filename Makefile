@@ -11,7 +11,7 @@ AR        ?= ar
 # Build mode: debug (default) or release, e.g. `make MODE=release`
 MODE      ?= debug
 
-STD       := -std=c23
+STD       := -std=c17
 WARNINGS  := -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
 INCLUDES  := -Isrc
 DEPFLAGS  := -MMD -MP

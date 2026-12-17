@@ -72,7 +72,7 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 	return NULL;
 }
 
-double *u_at(U_Matrix *m, int32_t i, int32_t j){
+U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 	UM_ASSERT_BOUNDS(m != NULL && m->data != NULL,
 		"matrix or its data pointer is NULL"
 	);
@@ -80,61 +80,79 @@ double *u_at(U_Matrix *m, int32_t i, int32_t j){
                      "index (%d, %d) out of bounds for %dx%d matrix",
                      i, j, m->rows, m->cols
     );
+    U_INDEX_ADDRESS address;
+    address.variation_num = m->variation;
     switch (m->storage){
 	case S_DENSE:
 	case S_VECTOR:
-		return &m->data[
+		address.address = &m->data[
 			m->elem == ELE_CMPX ? (2 * (i * m->cols + j)) : (i * m->cols + j)
 		];
+		return address;
 	case S_SPARSE_COO:
 	case S_VEC_SPARSE_COO:
-		return search_index_coo(m, i, j);
+		address.address = search_index_coo(m, i, j);
+		return address;
 	case S_SPARSE_CSR:
-		return search_index_csr(m, i, j);
+		address.address = search_index_csr(m, i, j);
+		return address;
     }
     
-    
-    return NULL;
+    address.address = NULL;
+    return address;
 }
 
-U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
+int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 ){
-	UM_ASSERT_MSG_LOGICAL(rows <= 0 || cols <= 0,
-		"row and column info cannot be zero or negative. given:(%ddx%d)",
-		rows, cols
-	);
-	U_Matrix m;
-	m.storage = storage_type;
-	m.elem = ele_type;
-	m.rows = rows;
-	m.cols = cols;
+	if(rows <= 0 || cols <= 0){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"row and column info cannot be zero or negative. given:(%ddx%d)",
+			rows, cols
+		);
+		return 0;
+	}
+	if(m->variation <= 0){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"this matrix is already defined or released, variation_num:{%d}",
+			m->variation
+		);
+	}
+	
+	m->variation = -2;
+	m->storage = storage_type;
+	m->elem = ele_type;
+	m->rows = rows;
+	m->cols = cols;
 	switch (storage_type) {
 	case S_DENSE:
 	case S_VECTOR:{
-		m.nnz = -1;
-		m.capacity = rows * cols;
-		m.sorted = 1;
-		m.row_idx = NULL;
-		m.col_idx = NULL;
+		m->nnz = -1;
+		m->capacity = rows * cols;
+		m->sorted = 1;
+		m->row_idx = NULL;
+		m->col_idx = NULL;
 		
-		int32_t alloc_size = rows * cols * (int32_t)sizeof(*m.data);
+		int32_t alloc_size = rows * cols * (int32_t)sizeof(*m->data);
 		switch (ele_type) {
 		case ELE_REAL:			
-			m.data = malloc((size_t)alloc_size);
-			m.data_imag = NULL;
+			m->data = malloc((size_t)alloc_size);
+			m->data_imag = NULL;
 			break;
 		case ELE_CMPX:
-			m.data = malloc((size_t)alloc_size * 2);
-			m.data_imag = NULL;
+			m->data = malloc((size_t)alloc_size * 2);
+			m->data_imag = NULL;
 			break;
 		case ELE_CMPX_SoA:
-			m.data = malloc((size_t)alloc_size);
-			m.data_imag = malloc((size_t)alloc_size);
-			UM_ASSERT_MSG_MEMORY(m.data_imag != NULL,
-				"failed to allocate %dx%d %s %s",
-				rows, cols, u_get_store_type(&m), u_get_ele_type(&m)
-			);
+			m->data = malloc((size_t)alloc_size);
+			m->data_imag = malloc((size_t)alloc_size);
+			if(m->data_imag != NULL){
+				UM_ASSERT_MSG_MEMORY(0,
+					"failed to allocate %dx%d %s %s",
+					rows, cols, u_get_store_type(m), u_get_ele_type(m)
+				);
+				return 0;
+			}
 			break;
 		}
 		break;
@@ -142,49 +160,59 @@ U_Matrix u_init(U_Storage storage_type, U_Elem ele_type,
 	case S_SPARSE_COO:
 	case S_VEC_SPARSE_COO:
 	case S_SPARSE_CSR:{
-		m.nnz = 0;
-		m.capacity = 9;
-		m.sorted = 0;
-		size_t alloc_size = 9 * sizeof(*m.data);
+		m->nnz = 0;
+		m->capacity = 9;
+		m->sorted = 0;
+		size_t alloc_size = 9 * sizeof(*m->data);
 		
 		if(storage_type == S_SPARSE_CSR){
-			m.row_idx = calloc((size_t)rows + 1, sizeof(*m.row_idx));
+			m->row_idx = calloc((size_t)rows + 1, sizeof(*m->row_idx));
 		} else {
-			m.row_idx = malloc(9 * sizeof(*m.col_idx));
+			m->row_idx = malloc(9 * sizeof(*m->col_idx));
 		}
-    		m.col_idx = malloc(9 * sizeof(*m.col_idx));
+    		m->col_idx = malloc(9 * sizeof(*m->col_idx));
 		
 		switch (ele_type) {
 		case ELE_REAL:
-			m.data = malloc((size_t)alloc_size);
-			m.data_imag = NULL;
+			m->data = malloc((size_t)alloc_size);
+			m->data_imag = NULL;
 			break;
 		case ELE_CMPX:
-			m.data = malloc((size_t)alloc_size * 2);
-			m.data_imag = NULL;
+			m->data = malloc((size_t)alloc_size * 2);
+			m->data_imag = NULL;
 			break;
 		case ELE_CMPX_SoA:
-			m.data = malloc((size_t)alloc_size);
-			m.data_imag = malloc((size_t)alloc_size);
-			UM_ASSERT_MSG_MEMORY(m.data_imag != NULL,
-				"failed to allocate %dx%d %s %s",
-				rows, cols, u_get_store_type(&m), u_get_ele_type(&m)
-			);
+			m->data = malloc((size_t)alloc_size);
+			m->data_imag = malloc((size_t)alloc_size);
+			if(m->data_imag != NULL){
+				UM_ASSERT_MSG_MEMORY(0,
+					"failed to allocate %dx%d %s %s",
+					rows, cols, u_get_store_type(m), u_get_ele_type(m)
+				);
+				return 0;
+			}
 			break;
 		}
-		UM_ASSERT_MSG_MEMORY(m.col_idx != NULL && m.row_idx != NULL,
-			"failed to allocate %dx%d %s %s",
-			rows, cols, u_get_store_type(&m), u_get_ele_type(&m)
-		);
+		if(m->col_idx != NULL && m->row_idx != NULL){
+			UM_ASSERT_MSG_MEMORY(0,
+				"failed to allocate %dx%d %s %s",
+				rows, cols, u_get_store_type(m), u_get_ele_type(m)
+			);
+			return 0;
+		}
 		break;
 	}
 	}
-	UM_ASSERT_MSG_MEMORY(m.data != NULL,
-		"failed to allocate %dx%d %s %s",
-		rows, cols, u_get_store_type(&m), u_get_ele_type(&m)
-	);
+	if(m->data != NULL){
+		UM_ASSERT_MSG_MEMORY(0,
+			"failed to allocate %dx%d %s %s",
+			rows, cols, u_get_store_type(m), u_get_ele_type(m)
+		);
+		return 0;
+	}
 	
-	return m;
+	m->variation = 0;
+	return 1;
 }
 
 int u_reserve(U_Matrix *m, int32_t new_capacity){
@@ -210,35 +238,51 @@ int u_reserve(U_Matrix *m, int32_t new_capacity){
 			(size_t)new_capacity * (m->elem == ELE_CMPX ? 2 : 1)
 			* sizeof(*m->data)
 		);
-		if(!temp) return false;
-		m->data = temp;
+		if(!temp) return 0;
+		
+		
+		int32_t *row_temp = realloc(m->row_idx,
+			(size_t)new_capacity * sizeof(*m->row_idx));
+		if(!row_temp) return 0;
+		
+		
+		int32_t *col_temp = realloc(m->col_idx,
+			(size_t)new_capacity * sizeof(*m->col_idx));
+		if(!col_temp) return 0;
+		
 		
 		if(m->elem == ELE_CMPX_SoA){
 			double *temp_imag = realloc(m->data_imag,
 				(size_t)new_capacity * sizeof(*m->data_imag));
 			
-			if(!temp_imag) return false;
+			if(!temp_imag) return 0;
 			m->data_imag = temp_imag;
 		}
 		
-		int32_t *row_temp = realloc(m->row_idx,
-			(size_t)new_capacity * sizeof(m->row_idx));
-		if(!row_temp) return false;
+		m->data = temp;
 		m->row_idx = row_temp;
-		
-		int32_t *col_temp = realloc(m->col_idx,
-			(size_t)new_capacity * sizeof(m->col_idx));
-		if(!col_temp) return false;
 		m->col_idx = col_temp;
+		
 		break;
 	}
 	}
 	m->capacity = new_capacity;
+	m->variation +=1;
     return 1;
 }
 
-void u_free_null(U_Matrix *m){
-	UM_ASSERT_NOT_NULL(m);
+int u_free_null(U_Matrix *m){
+	if(m){
+		UM_ASSERT_NOT_NULL(0);
+		return 0;
+	}
+	if(m->variation == -1){
+		UM_ASSERT_MSG_MEMORY(0,
+			"matrix is not null, however variation is -1(default null value)"
+		);
+		return 0;
+	}
+	
 	free(m->data);
 	m->data = NULL;
 	if(m->data_imag){
@@ -259,13 +303,17 @@ void u_free_null(U_Matrix *m){
 	m->nnz = (m->storage == S_DENSE || m->storage == S_VECTOR ? -1 : 0);
 	m->capacity = 0;
 	m->sorted = 0;
+	m->variation = -1;
+	
+	return 1;
 }
 
-U_Matrix u_copy(U_Matrix *m){
-	U_Matrix out = {0};
+int u_copy(U_Matrix *m, U_Matrix *out){
 	if(m == NULL){
-		UM_ASSERT_NOT_NULL(m);
-		return out;
+		UM_ASSERT_MSG_MEMORY(0,
+			"the matrix that wanted to copy is a NULL pointer"
+		);
+		return 0;
 	}
 
 	const int is_dense = (m->storage == S_DENSE || m->storage == S_VECTOR);
@@ -273,57 +321,61 @@ U_Matrix u_copy(U_Matrix *m){
 	const int64_t used = is_dense ? m->capacity : m->nnz;
 
 	if(used < 0 || used > m->capacity){
-		UM_ASSERT_MSG_LOGICAL(0, "inconsistent matrix: nnz %lld, capacity %lld",
+		UM_ASSERT_MSG_LOGICAL(0,
+			"inconsistent matrix: nnz %lld, capacity %lld",
 			(long long)m->nnz, (long long)m->capacity
 		);
-		return out;
+		return 0;
 	}
 
-	out = *m;
-	out.data = NULL;
-	out.data_imag = NULL;
-	out.row_idx = NULL;
-	out.col_idx = NULL;
+	*out = *m;
+	out->data = NULL;
+	out->data_imag = NULL;
+	out->row_idx = NULL;
+	out->col_idx = NULL;
 
-	out.data = um_dup_array(m->data, m->capacity * vals_per_elem,
+	out->data = um_dup_array(m->data, m->capacity * vals_per_elem,
 		used * vals_per_elem, sizeof(*m->data)
 	);
-	int ok = (out.data != NULL);
+	int ok = (out->data != NULL);
 
 	if(ok && m->data_imag != NULL){
-		out.data_imag = um_dup_array(m->data_imag, m->capacity, used,
+		out->data_imag = um_dup_array(m->data_imag, m->capacity, used,
 			sizeof(*m->data_imag)
 		);
-		ok = (out.data_imag != NULL);
+		ok = (out->data_imag != NULL);
 	}
 	if(ok && m->row_idx != NULL){
 		if(m->storage == S_SPARSE_CSR){
 			const int64_t n_ptr = (int64_t)m->rows + 1;
-			out.row_idx = um_dup_array(m->row_idx, n_ptr, n_ptr,
+			out->row_idx = um_dup_array(m->row_idx, n_ptr, n_ptr,
 				sizeof(*m->row_idx)
 			);
 		} else {
-			out.row_idx = um_dup_array(m->row_idx, m->capacity, used,
+			out->row_idx = um_dup_array(m->row_idx, m->capacity, used,
 				sizeof(*m->row_idx)
 			);
 		}
-		ok = (out.row_idx != NULL);
+		ok = (out->row_idx != NULL);
 	}
 	if(ok && m->col_idx != NULL){
-		out.col_idx = um_dup_array(m->col_idx, m->capacity, used,
+		out->col_idx = um_dup_array(m->col_idx, m->capacity, used,
 			sizeof(*m->col_idx)
 		);
-		ok = (out.col_idx != NULL);
+		ok = (out->col_idx != NULL);
 	}
 
 	if(!ok){
-		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d %s %s",
+		UM_ASSERT_MSG_MEMORY(0, 
+			"failed to copy %dx%d %s %s",
 			m->rows, m->cols, u_get_store_type(m), u_get_ele_type(m)
 		);
-		u_free_null(&out);
-		return (U_Matrix){0};
+		u_free_null(out);
+		return 0;
 	}
-	return out;
+	
+	out->variation = 0;
+	return 1;
 }
 
 void u_set_val(U_Matrix *m, double val);
