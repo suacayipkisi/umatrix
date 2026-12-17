@@ -5,9 +5,10 @@
 #include "umatrix/matrix_types.h"
 #include "regular_operations.h"
 
-void u_fill(U_Matrix *m, double val){
+int u_fill(U_Matrix *m, double val){
     if(!((m->storage == S_DENSE) || (m->storage == S_VECTOR))){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
+        return 0;
     }
     
     for(int32_t index = 0; index < m->capacity; ++index){
@@ -19,15 +20,18 @@ void u_fill(U_Matrix *m, double val){
             m->data_imag[index] = 0.0;
         }
     }
+    return 1;
 }
 
-void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
+int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
     if(!((m->storage == S_DENSE) || (m->storage == S_VECTOR))){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
+        return 0;
     }
     
     if(m->elem == ELE_REAL){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill real matrix with a complex val");
+        return 0;
     }
     
     for(int32_t index = 0; index < m->capacity; ++index){
@@ -39,9 +43,11 @@ void u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
             m->data_imag[index] = imag_val;
         }
     }
+    
+    return 1;
 }
 
-void u_zeros(U_Matrix *m){
+int u_zeros(U_Matrix *m){
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
@@ -60,14 +66,23 @@ void u_zeros(U_Matrix *m){
     case S_SPARSE_CSR:
     case S_VEC_SPARSE_COO:
         UM_ASSERT_MSG_LOGICAL(0, "a sparse matrix is already defines as zero");
-        break;
+        return 0;
     }
+    
+    return 1;
 }
 
-void u_identity(U_Matrix *m){
+int u_identity(U_Matrix *m){
+    if(m->rows != m->cols){
+        UM_ASSERT_MATH(0,
+            "an identity matrix must be a square matrix"
+        );
+        return 0;
+    }
+    
     switch (m->storage) {
     case S_DENSE:
-    case S_VECTOR:{
+    {
         for(int32_t i = 0; i < m->rows; ++i){
             for(int32_t j = 0; j < m->cols; ++j){
                 int32_t index = (i * m->cols + j) 
@@ -84,15 +99,49 @@ void u_identity(U_Matrix *m){
         break;
     }
     case S_SPARSE_COO:{
-        for(int32_t i = 0; i < m->rows; ++i){
-            
+        if(0 == u_reserve(m, m->rows)){
+            return 0;
         }
-    }
-    case S_SPARSE_CSR:
-    
-    case S_VEC_SPARSE_COO:
+        for(int32_t i = 0; i < m->cols; ++i){
+            m->row_idx[i] = i;
+            m->col_idx[i] = i;
+            m->data[i * (m->elem == ELE_CMPX ? 2 : 1)] = 1.0;
+            if(m->elem == ELE_CMPX) m->data[2 * i + 1] = 0.0;
+            if(m->elem ==ELE_CMPX_SoA) m->data_imag[i] = 0.0;
+        }
+        m->nnz = m->cols;
+        m->sorted = 1;
+        m->variation += 1;
         break;
     }
+    case S_SPARSE_CSR:{
+        if(0 == u_reserve(m, m->rows)){
+            return 0;
+        }
+        for(int32_t i = 0; i < m->cols; ++i){
+            m->row_idx[i] = i;
+            m->col_idx[i] = i;
+            m->data[i * (m->elem == ELE_CMPX ? 2 : 1)] = 1.0;
+            if(m->elem == ELE_CMPX) m->data[2 * i + 1] = 0.0;
+            if(m->elem ==ELE_CMPX_SoA) m->data_imag[i] = 0.0;
+        }
+        m->row_idx[m->cols + 1] = m->cols;
+        m->nnz = m->cols;
+        m->sorted = 1;
+        m->variation += 1;
+        break;
+    }
+    case S_VEC_SPARSE_COO:
+    case S_VECTOR:{
+        const char *store_type = u_get_store_type(m);
+        UM_ASSERT_MATH(0,
+            "a vector cannot be an identity matrix storage:%s",
+            store_type
+        );
+        return 0;
+    }
+    }
+    return 1;
 }
 
 void u_transpose(U_Matrix *T, U_Matrix a);
