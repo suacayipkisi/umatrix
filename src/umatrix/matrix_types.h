@@ -25,7 +25,7 @@ typedef enum U_Elem{
 /* variatin default 0 | -1 if released(freenull) | -2 if have init problem */
 /* capacity default 9 */
 typedef struct U_Matrix{
-    int32_t variation;  /* all changes increases variation */
+    int64_t variation;  /* all changes increases variation */
     U_Storage storage;
     U_Elem elem;
     int32_t rows;
@@ -49,7 +49,7 @@ typedef struct U_Matrix{
 } U_Matrix;
 
 typedef struct U_INDEX_ADDRESS{
-    int32_t variation_num;
+    int64_t variation_num;
     double *address;
 } U_INDEX_ADDRESS;
 
@@ -159,6 +159,13 @@ int u_reserve(U_Matrix *m, int64_t new_container_size);
  * sets variation as -1
  */
 int u_free_null(U_Matrix *m);
+
+/* makes able to use an already defined matrix reusable like
+ * new init applied
+ */
+int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
+	int32_t rows, int32_t cols
+);
 
 /* copy a matrix, returns a matrix */
 int u_copy(U_Matrix *m, U_Matrix *out);

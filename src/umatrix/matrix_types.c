@@ -81,9 +81,7 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 	U_INDEX_ADDRESS address;
 	address.address = NULL;
 	if(m == NULL){
-		UM_ASSERT_MSG_MEMORY(0,
-			"given matrix is NULL"
-		);
+		UM_ASSERT_NOT_NULL(m);
 		address.variation_num = -2;
 		return address;
 	}
@@ -95,9 +93,9 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 		address.variation_num = -2;
 		return address;
 	}
-	if(m == NULL || m->data == NULL){
+	if(m->data == NULL){
 		UM_ASSERT_BOUNDS(0,
-			"matrix or its data pointer is NULL"
+			"matrix's data pointer is NULL"
 		);
 		address.variation_num = -2;
 		return address;
@@ -134,9 +132,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 ){
 	if(m == NULL){
-		UM_ASSERT_MSG_LOGICAL(0,
-			"cannot init matrix for a NULL pointer"
-		);
+		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
 	if(rows <= 0 || cols <= 0){
@@ -243,6 +239,10 @@ fail:
 }
 
 int u_reserve(U_Matrix *m, int64_t new_capacity){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
 	if(m->storage == S_DENSE || m->storage == S_VECTOR) return 0;
 	
 	if(new_capacity < 0){
@@ -333,11 +333,27 @@ int u_free_null(U_Matrix *m){
 	return 1;
 }
 
+int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
+	int32_t rows, int32_t cols
+){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if(0 == u_free_null(m)){
+		return 0;
+	}
+	*m = (U_Matrix){0};
+	if(0 == u_init(m, storage_type, ele_type, rows, cols)){
+		return 0;
+	}
+	return 1;
+}
+
 int u_copy(U_Matrix *m, U_Matrix *out){
 	if(m == NULL || out == NULL){
-		UM_ASSERT_MSG_MEMORY(m && out,
-			"the matrix that wanted to copy or given as output is NULL"
-		);
+		UM_ASSERT_NOT_NULL(m);
+		UM_ASSERT_NOT_NULL(out);
 		return 0;
 	}
 	if(m == out){

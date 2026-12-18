@@ -6,6 +6,10 @@
 #include "regular_operations.h"
 
 int u_fill(U_Matrix *m, double val){
+    if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
     if(!((m->storage == S_DENSE) || (m->storage == S_VECTOR))){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
         return 0;
@@ -24,6 +28,10 @@ int u_fill(U_Matrix *m, double val){
 }
 
 int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
+    if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
     if(!((m->storage == S_DENSE) || (m->storage == S_VECTOR))){
         UM_ASSERT_MSG_LOGICAL(0, "cannot fill sparse with a value");
         return 0;
@@ -48,6 +56,10 @@ int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
 }
 
 int u_zeros(U_Matrix *m){
+    if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
@@ -73,6 +85,10 @@ int u_zeros(U_Matrix *m){
 }
 
 int u_identity(U_Matrix *m){
+    if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
     if(m->rows != m->cols){
         UM_ASSERT_MATH(0,
             "an identity matrix must be a square matrix"

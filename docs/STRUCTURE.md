@@ -58,3 +58,10 @@ If this given matrix's data arrays (data, data_imag, row_idx, row_ptr, col_idx)
 did dot freed, init overrides them and does not tries to free them.
 Library does not prevents this circumstances because `init` logically must be
 applied to a new thing.
+
+## Error Handling
+
+Check [ERROR HANDLING](/docs/error-handling.md) file to more detail.
+- Shortly if a function operates successfully, returns 1; if not, returns 0.
+- Only Um_Status is default 0 for no problem because it is an enum and first
+value is UM_OK. Other error types gets another integer values.
