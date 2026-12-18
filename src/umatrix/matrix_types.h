@@ -11,7 +11,7 @@
 typedef enum U_Storage{
     S_DENSE = 0,
     S_SPARSE_COO,		/* row_idx[nnz], col_idx[nnz] */
-    S_SPARSE_CSR,		/* row_idx[rows + 1] (row_ptr), col_idx[nnz] */
+    S_SPARSE_CSR,		/* row_ptr[rows + 1], col_idx[nnz] */
     S_VECTOR,           /* vectors are just matrices */
     S_VEC_SPARSE_COO,
 } U_Storage;
@@ -33,7 +33,10 @@ typedef struct U_Matrix{
 
     /* sparse only, all zero | NULL for dense */
     int32_t sorted;     /* default 1 if matrix is dense */
-    int32_t *row_idx;   /* NULL if it is dense */
+    union {
+        int32_t *row_idx; /* COO / VEC_COO: nnz row indices (NULL for dense) */
+        int64_t *row_ptr; /* CSR: rows + 1 row offsets, row_ptr[rows] == nnz */
+    };
     int32_t *col_idx;   /* NULL if it is dense */
     
     int64_t nnz;		    /* num of stored values | -1 if matrix isn't sparse */
@@ -147,7 +150,7 @@ int u_init(U_Matrix *m, U_Storage store_type, U_Elem ele_type,
  * variation does not changes if a memory or logical problem occours
  * return success increases variation
  */
-int u_reserve(U_Matrix *m, int32_t new_container_size);
+int u_reserve(U_Matrix *m, int64_t new_container_size);
 
 /* release memory to delete matrix, 1 if success
  * sets variation as -1

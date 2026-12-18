@@ -11,10 +11,10 @@ int u_fill(U_Matrix *m, double val){
         return 0;
     }
     
-    for(int32_t index = 0; index < m->capacity; ++index){
-        m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = val;
+    for(int64_t index = 0; index < m->capacity; ++index){
+        m->data[m->elem == ELE_CMPX ? 2 * index : index] = val;
         if(m->elem == ELE_CMPX){
-            m->data[index * 2 + 1] = 0.0;
+            m->data[2 * index + 1] = 0.0;
         }
         if(m->elem == ELE_CMPX_SoA){
             m->data_imag[index] = 0.0;
@@ -34,10 +34,10 @@ int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
         return 0;
     }
     
-    for(int32_t index = 0; index < m->capacity; ++index){
-        m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = real_val;
+    for(int64_t index = 0; index < m->capacity; ++index){
+        m->data[m->elem == ELE_CMPX ? 2 * index : index] = real_val;
         if(m->elem == ELE_CMPX){
-            m->data[index * 2 + 1] = imag_val;
+            m->data[2 * index + 1] = imag_val;
         }
         if(m->elem == ELE_CMPX_SoA){
             m->data_imag[index] = imag_val;
@@ -51,10 +51,10 @@ int u_zeros(U_Matrix *m){
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
-        for(int32_t index = 0; index < m->capacity; ++index){
-            m->data[index * (m->elem == ELE_CMPX ? 2 : 1)] = 0.0;
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[m->elem == ELE_CMPX ? 2 * index : index] = 0.0;
             if(m->elem == ELE_CMPX){
-                m->data[index * 2 + 1] = 0.0;
+                m->data[2 * index + 1] = 0.0;
             }
             if(m->data_imag){
                 m->data_imag[index] = 0.0;
@@ -85,14 +85,14 @@ int u_identity(U_Matrix *m){
     {
         for(int32_t i = 0; i < m->rows; ++i){
             for(int32_t j = 0; j < m->cols; ++j){
-                int32_t index = (i * m->cols + j) 
-                    * (m->elem == ELE_CMPX ? 2 : 1);
-                m->data[index] = (i == j ? 1.0 : 0.0);
+                const int64_t idx = (int64_t)i * m->cols + j;
+                const int64_t data_idx = (m->elem == ELE_CMPX ? 2 * idx : idx);
+                m->data[data_idx] = (i == j ? 1.0 : 0.0);
                 if(m->elem == ELE_CMPX){
-                    m->data[index + 1] = 0.0;
+                    m->data[data_idx + 1] = 0.0;
                 }
                 if(m->data_imag){
-                    m->data_imag[index] = 0.0;
+                    m->data_imag[idx] = 0.0;
                 }
             }
         }
@@ -103,11 +103,12 @@ int u_identity(U_Matrix *m){
             return 0;
         }
         for(int32_t i = 0; i < m->cols; ++i){
-            m->row_idx[i] = i;
-            m->col_idx[i] = i;
-            m->data[i * (m->elem == ELE_CMPX ? 2 : 1)] = 1.0;
-            if(m->elem == ELE_CMPX) m->data[2 * i + 1] = 0.0;
-            if(m->elem ==ELE_CMPX_SoA) m->data_imag[i] = 0.0;
+            const int64_t k = i;
+            m->row_idx[k] = i;
+            m->col_idx[k] = i;
+            m->data[m->elem == ELE_CMPX ? 2 * k : k] = 1.0;
+            if(m->elem == ELE_CMPX) m->data[2 * k + 1] = 0.0;
+            if(m->elem == ELE_CMPX_SoA) m->data_imag[k] = 0.0;
         }
         m->nnz = m->cols;
         m->sorted = 1;
@@ -119,13 +120,14 @@ int u_identity(U_Matrix *m){
             return 0;
         }
         for(int32_t i = 0; i < m->cols; ++i){
-            m->row_idx[i] = i;
-            m->col_idx[i] = i;
-            m->data[i * (m->elem == ELE_CMPX ? 2 : 1)] = 1.0;
-            if(m->elem == ELE_CMPX) m->data[2 * i + 1] = 0.0;
-            if(m->elem ==ELE_CMPX_SoA) m->data_imag[i] = 0.0;
+            const int64_t k = i;
+            m->row_ptr[k] = k;
+            m->col_idx[k] = i;
+            m->data[m->elem == ELE_CMPX ? 2 * k : k] = 1.0;
+            if(m->elem == ELE_CMPX) m->data[2 * k + 1] = 0.0;
+            if(m->elem == ELE_CMPX_SoA) m->data_imag[k] = 0.0;
         }
-        m->row_idx[m->cols] = m->cols;
+        m->row_ptr[m->cols] = m->cols;
         m->nnz = m->cols;
         m->sorted = 1;
         m->variation += 1;
