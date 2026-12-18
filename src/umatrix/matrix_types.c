@@ -77,6 +77,16 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 	return NULL;
 }
 
+static double *search_coo_csr_linear(U_Matrix *m, int32_t i, int32_t j){
+	int64_t index = 0;
+	while(index++){
+		if(m->row_idx[index] == i && m->col_idx[index] == j){
+			return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
+		}
+	}
+	return NULL;
+}
+
 U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 	U_INDEX_ADDRESS address;
 	address.address = NULL;
@@ -119,9 +129,17 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 	}
 	case S_SPARSE_COO:
 	case S_VEC_SPARSE_COO:
+		if(m->sorted == 0){
+			address.address = search_coo_csr_linear(m, i, j);
+			return address;
+		}
 		address.address = search_index_coo(m, i, j);
 		return address;
 	case S_SPARSE_CSR:
+		if(m->sorted == 0){
+			address.address = search_coo_csr_linear(m, i, j);
+			return address;
+		}
 		address.address = search_index_csr(m, i, j);
 		return address;
     }

@@ -22,6 +22,8 @@ but instead use `STORE_SPARSE_COO` matrix.
 - `u..._init` : (must) init matrix (default 3x3)
 - `u..._reserve`  : reserve if you know number of non-empty values, for sparse
 
+CSR matrix is exactly like COO matrix until it is sorted: `m->sorted`
+
 ## Variation
 
 - Sparse matrices have a variation info. That variation info increases after
