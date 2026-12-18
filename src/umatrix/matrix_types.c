@@ -80,18 +80,27 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 	U_INDEX_ADDRESS address;
 	address.address = NULL;
+	if(m == NULL){
+		UM_ASSERT_MSG_MEMORY(0,
+			"given matrix is NULL"
+		);
+		address.variation_num = -2;
+		return address;
+	}
 	if(i < 0 || j < 0){
 		UM_ASSERT_MSG_LOGICAL(0,
 			"matrix search index cannot be negative, given: (%d, %d)",
 			i, j
 		);
 		address.variation_num = -2;
+		return address;
 	}
 	if(m == NULL || m->data == NULL){
 		UM_ASSERT_BOUNDS(0,
 			"matrix or its data pointer is NULL"
 		);
 		address.variation_num = -2;
+		return address;
 	}
 	if(i >= m->rows || j >= m->cols){
 		UM_ASSERT_BOUNDS(0,
@@ -99,6 +108,7 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 		                 i, j, m->rows, m->cols
 		);
 		address.variation_num = -2;
+		return address;
 	}
     
     address.variation_num = m->variation;
@@ -153,7 +163,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		m->sorted = 1;
 		
 		switch (ele_type) {
-		case ELE_REAL:			
+		case ELE_REAL:
 			m->data = um_alloc_array(count, sizeof(*m->data));
 			break;
 		case ELE_CMPX:
@@ -162,21 +172,13 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		case ELE_CMPX_SoA:
 			m->data = um_alloc_array(count, sizeof(*m->data));
 			m->data_imag = um_alloc_array(count, sizeof(*m->data_imag));
-			if(m->data_imag == NULL){
-				UM_ASSERT_MSG_MEMORY(0,
-					"failed to allocate %dx%d %s %s",
-					rows, cols, u_get_store_type(m), u_get_ele_type(m)
-				);
-				return 0;
-			}
+			if(m->data_imag == NULL) goto oom;
 			break;
-		default:{
-			UM_ASSERT_MSG_LOGICAL(0,
-				"element type is an unknown type"
-			);
-			return 0;
+		default:
+			UM_ASSERT_MSG_LOGICAL(0, "element type is an unknown type");
+			goto fail;
 		}
-		} // switch(ele_type) $end
+		if(m->data == NULL) goto oom;
 		break;
 	}
 	case S_SPARSE_COO:
@@ -196,57 +198,48 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		switch (ele_type) {
 		case ELE_REAL:
 			m->data = um_alloc_array(m->capacity, sizeof(*m->data));
-			m->data_imag = NULL;
 			break;
 		case ELE_CMPX:
 			m->data = um_alloc_array(m->capacity, 2 * sizeof(*m->data));
-			m->data_imag = NULL;
 			break;
 		case ELE_CMPX_SoA:
 			m->data = um_alloc_array(m->capacity, sizeof(*m->data));
 			m->data_imag = um_alloc_array(m->capacity, sizeof(*m->data_imag));
-			if(m->data_imag == NULL){
-				UM_ASSERT_MSG_MEMORY(0,
-					"failed to allocate %dx%d %s %s",
-					rows, cols, u_get_store_type(m), u_get_ele_type(m)
-				);
-				return 0;
-			}
+			if(m->data_imag == NULL) goto oom;
 			break;
-		default:{
-			UM_ASSERT_MSG_LOGICAL(0,
-				"element type is an unknown type"
-			);
-			return 0;
+		default:
+			UM_ASSERT_MSG_LOGICAL(0, "element type is an unknown type");
+			goto fail;
 		}
-		} // switch(ele_type) $end
-		if(m->col_idx == NULL || m->row_idx == NULL){
-			UM_ASSERT_MSG_MEMORY(0,
-				"failed to allocate %dx%d %s %s",
-				rows, cols, u_get_store_type(m), u_get_ele_type(m)
-			);
-			return 0;
+		if(m->col_idx == NULL || m->row_idx == NULL || m->data == NULL){
+			goto oom;
 		}
 		break;
 	}
-	default:{
-		UM_ASSERT_MSG_LOGICAL(0,
-			"storage type is an unknown type"
-		);
-		return 0;
-	}
-	} // switch (storage_type) $end
-	
-	if(m->data == NULL){
-		UM_ASSERT_MSG_MEMORY(0,
-			"failed to allocate %dx%d %s %s",
-			rows, cols, u_get_store_type(m), u_get_ele_type(m)
-		);
-		return 0;
+	default:
+		UM_ASSERT_MSG_LOGICAL(0, "storage type is an unknown type");
+		goto fail;
 	}
 	
 	m->variation = 1;
 	return 1;
+
+oom:
+	UM_ASSERT_MSG_MEMORY(0,
+		"failed to allocate %dx%d %s %s",
+		rows, cols, u_get_store_type(m), u_get_ele_type(m)
+	);
+fail:
+	free(m->data);
+	free(m->data_imag);
+	free(m->row_idx);
+	free(m->col_idx);
+	m->data = NULL;
+	m->data_imag = NULL;
+	m->row_idx = NULL;
+	m->col_idx = NULL;
+	m->variation = -2;
+	return 0;
 }
 
 int u_reserve(U_Matrix *m, int64_t new_capacity){

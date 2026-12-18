@@ -58,7 +58,8 @@ static inline int u_addr_is_valid(const U_Matrix *m, U_INDEX_ADDRESS a){
         UM_ASSERT_MSG_LOGICAL(0, "given matrix does not exist: NULL");
         return 0;
     }
-    if(m->variation == a.variation_num){
+    
+    if(m->variation > 0 && m->variation == a.variation_num){
         return 1;
     }
     return 0;
@@ -137,6 +138,8 @@ static inline int u_is_vector(const U_Matrix *m)
 
 /* O(N) for dense
  * O(logN) for sparse_coo
+ * does not exist as a usual use case
+ * too slow to use in a loop
  */
 U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j);
 
