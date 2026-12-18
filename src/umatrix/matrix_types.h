@@ -143,6 +143,20 @@ static inline int u_is_vector(const U_Matrix *m)
  */
 U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j);
 
+static inline double *u_at_dense(U_Matrix *m, int32_t i, int32_t j){
+    if(m == NULL) UM_ASSERT_NOT_NULL(m);
+    if(i < 0 || j < 0){
+        UM_ASSERT_MSG_LOGICAL(0, "index negative (%d, %d)", i, j);
+    } 
+    if(i >= m->rows || j>= m->cols){
+        UM_ASSERT_DIM(i >= m->rows || j>= m->cols,
+            "given i,j are bigger than given matrix: tried (%d,%d), max(%d,%d)",
+            i, j, m->rows, m->cols
+        );
+    }
+    return &m->data[(i * m->cols + j) * (m->elem == ELE_CMPX ? 2 : 1)];
+}
+
 /* set infos and allocate memory for matrix, 1 if success */
 int u_init(U_Matrix *m, U_Storage store_type, U_Elem ele_type,
     int32_t rows, int32_t cols
@@ -171,10 +185,14 @@ int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 int u_copy(U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
-void u_set_val(U_Matrix *m, double val);
+void u_set_val(U_Matrix *m, double val,
+    int32_t i, int32_t j
+);
 
 /* set a complex value in asparse matrix */
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
+void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val, 
+    int32_t i, int32_t j
+);
 
 
 
