@@ -110,25 +110,27 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 ){
+	if(m == NULL){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"cannot init matrix for a NULL pointer"
+		);
+		return 0;
+	}
 	if(rows <= 0 || cols <= 0){
 		UM_ASSERT_MSG_LOGICAL(0,
-			"row and column info cannot be zero or negative. given:(%ddx%d)",
+			"row and column info cannot be zero or negative. given:(%dx%d)",
 			rows, cols
 		);
 		return 0;
 	}
-	if(m->variation < 0){
-		UM_ASSERT_MSG_LOGICAL(0,
-			"this matrix is already defined or released, variation_num:{%d}",
-			m->variation
-		);
-	}
+	*m = (U_Matrix){0};
 	
 	m->variation = -2;
 	m->storage = storage_type;
 	m->elem = ele_type;
 	m->rows = rows;
 	m->cols = cols;
+	
 	switch (storage_type) {
 	case S_DENSE:
 	case S_VECTOR:{
@@ -136,17 +138,13 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		m->nnz = -1;
 		m->capacity = count;
 		m->sorted = 1;
-		m->row_idx = NULL;
-		m->col_idx = NULL;
 		
 		switch (ele_type) {
 		case ELE_REAL:			
 			m->data = um_alloc_array(count, sizeof(*m->data));
-			m->data_imag = NULL;
 			break;
 		case ELE_CMPX:
 			m->data = um_alloc_array(count, 2 * sizeof(*m->data));
-			m->data_imag = NULL;
 			break;
 		case ELE_CMPX_SoA:
 			m->data = um_alloc_array(count, sizeof(*m->data));
@@ -159,7 +157,13 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 				return 0;
 			}
 			break;
+		default:{
+			UM_ASSERT_MSG_LOGICAL(0,
+				"element type is an unknown type"
+			);
+			return 0;
 		}
+		} // switch(ele_type) $end
 		break;
 	}
 	case S_SPARSE_COO:
@@ -196,7 +200,13 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 				return 0;
 			}
 			break;
+		default:{
+			UM_ASSERT_MSG_LOGICAL(0,
+				"element type is an unknown type"
+			);
+			return 0;
 		}
+		} // switch(ele_type) $end
 		if(m->col_idx == NULL || m->row_idx == NULL){
 			UM_ASSERT_MSG_MEMORY(0,
 				"failed to allocate %dx%d %s %s",
@@ -206,7 +216,14 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		}
 		break;
 	}
+	default:{
+		UM_ASSERT_MSG_LOGICAL(0,
+			"storage type is an unknown type"
+		);
+		return 0;
 	}
+	} // switch (storage_type) $end
+	
 	if(m->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0,
 			"failed to allocate %dx%d %s %s",
@@ -311,7 +328,7 @@ int u_free_null(U_Matrix *m){
 }
 
 int u_copy(U_Matrix *m, U_Matrix *out){
-	if(m == NULL && out == NULL){
+	if(m == NULL || out == NULL){
 		UM_ASSERT_MSG_MEMORY(m && out,
 			"the matrix that wanted to copy or given as output is NULL"
 		);

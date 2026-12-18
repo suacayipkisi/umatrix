@@ -49,3 +49,12 @@ This implementation exist because considering the FEM and other sparse matrix
 calculations, users mostly does not wants to look spesfically a value in an
 index. If user wants this kind of unusual thing, we have to satisfy safety which
 is costs almost nothing.
+
+## `u_init`
+
+- Defines a matrix in given pointer. Overrides if matris is already defined.
+- There is a memory leak possibility if user sends an already defined matrix.
+If this given matrix's data arrays (data, data_imag, row_idx, row_ptr, col_idx)
+did dot freed, init overrides them and does not tries to free them.
+Library does not prevents this circumstances because `init` logically must be
+applied to a new thing.
