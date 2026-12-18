@@ -21,3 +21,31 @@ but instead use `STORE_SPARSE_COO` matrix.
 ## If matrix is `Sparse`
 - `u..._init` : (must) init matrix (default 3x3)
 - `u..._reserve`  : reserve if you know number of non-empty values, for sparse
+
+## Variation
+
+- Sparse matrices have a variation info. That variation info increases after
+every change that possible to change memory addresses of values in matrix
+according to their matrix indexes (i, j).
+
+-  `-2`:  init_failed || this matrix has a problem
+-  `-1`:  freed (free_null used)
+- 	`0`:  uninitalized
+- `>=1`:  valid
+
+- Every single memory change operation increases the variation eventhoug they
+are in the same loop/function or even line.
+- Library handles this implementation itself.
+
+An example: User write a code that creates a sparse matrix and fills with some
+values. Then picks a value with using `u_at` with using value's address in the
+matrix (i, j). Then sends that sparse matrix another value however matrix's
+capacity is full. Then umatrix library increases the variation number because 
+data(which is a dynamic array) location in memry is changed. The address that
+taken before is no longer available. User must check the variation value
+of the taken address before(as `U_INDEX_ADDRESS` data type) using it again.
+
+This implementation exist because considering the FEM and other sparse matrix
+calculations, users mostly does not wants to look spesfically a value in an
+index. If user wants this kind of unusual thing, we have to satisfy safety which
+is costs almost nothing.

@@ -4,6 +4,7 @@
 #ifndef MATRIX_TYPES_H
 #define MATRIX_TYPES_H
 
+#include "umatrix/common.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -48,6 +49,17 @@ typedef struct U_INDEX_ADDRESS{
     int32_t variation_num;
     double *address;
 } U_INDEX_ADDRESS;
+
+static inline int u_addr_is_valid(const U_Matrix *m, U_INDEX_ADDRESS a){
+    if(m == NULL){
+        UM_ASSERT_MSG_LOGICAL(0, "given matrix does not exist: NULL");
+        return 0;
+    }
+    if(m->variation == a.variation_num){
+        return 1;
+    }
+    return 0;
+}
 
 typedef U_Matrix U_Vector;
 

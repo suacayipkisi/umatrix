@@ -59,33 +59,29 @@ void um_report_error(Um_Status status, const char *category, const char *func,
  * Define UM_DISABLE_CHECKS at build time to strip them completely.
  */
 #ifndef UM_DISABLE_CHECKS
-    #define UM_CHECK(cond, status, category, fmt, ...)                         \
+    #define UM_CHECK(cond, status, category, ...)                              \
         do {                                                                   \
             if (!(cond)) {                                                     \
                 um_report_error((status), (category),                          \
                                 __func__, __FILE__, __LINE__,                  \
-                                fmt __VA_OPT__(,) __VA_ARGS__);                \
+                                __VA_ARGS__);                                  \
             }                                                                  \
         } while (0)
 #else
-    #define UM_CHECK(cond, status, category, fmt, ...) ((void)0)
+    #define UM_CHECK(cond, status, category, ...) ((void)0)
 #endif
 
-#define UM_ASSERT_MSG_LOGICAL(cond, fmt, ...) \
-    UM_CHECK((cond), UM_ERR_LOGICAL, "LOGICAL",         \
-        fmt __VA_OPT__(,) __VA_ARGS__)
+#define UM_ASSERT_MSG_LOGICAL(cond, ...) \
+    UM_CHECK((cond), UM_ERR_LOGICAL, "LOGICAL", __VA_ARGS__)
 
-#define UM_ASSERT_MSG_MEMORY(cond, fmt, ...) \
-    UM_CHECK((cond), UM_ERR_OOM, "MEMORY",              \
-        fmt __VA_OPT__(,) __VA_ARGS__)
+#define UM_ASSERT_MSG_MEMORY(cond, ...) \
+    UM_CHECK((cond), UM_ERR_OOM, "MEMORY", __VA_ARGS__)
 
-#define UM_ASSERT_DIM(cond, fmt, ...) \
-    UM_CHECK((cond), UM_ERR_DIM_MISMATCH, "DIM",        \
-        fmt __VA_OPT__(,) __VA_ARGS__)
+#define UM_ASSERT_DIM(cond, ...) \
+    UM_CHECK((cond), UM_ERR_DIM_MISMATCH, "DIM", __VA_ARGS__)
 
-#define UM_ASSERT_MATH(cond, fmt, ...) \
-    UM_CHECK((cond), UM_ERR_MATH, "MATH",               \
-        fmt __VA_OPT__(,) __VA_ARGS__)
+#define UM_ASSERT_MATH(cond, ...) \
+    UM_CHECK((cond), UM_ERR_MATH, "MATH", __VA_ARGS__)
 
 #define UM_ASSERT_NOT_NULL(ptr) \
     UM_CHECK((ptr) != NULL, UM_ERR_NULL_PTR, "NULL",    \
@@ -96,11 +92,10 @@ void um_report_error(Um_Status status, const char *category, const char *func,
  * Disabled under NDEBUG unless UM_ENABLE_BOUNDS_CHECK is defined.
  */
 #if !defined(NDEBUG) || defined(UM_ENABLE_BOUNDS_CHECK)
-    #define UM_ASSERT_BOUNDS(cond, fmt, ...) \
-        UM_CHECK((cond), UM_ERR_OUT_OF_BOUNDS, "BOUNDS",    \
-            fmt __VA_OPT__(,) __VA_ARGS__)
+    #define UM_ASSERT_BOUNDS(cond, ...) \
+        UM_CHECK((cond), UM_ERR_OUT_OF_BOUNDS, "BOUNDS", __VA_ARGS__)
 #else
-    #define UM_ASSERT_BOUNDS(cond, fmt, ...) ((void)0)
+    #define UM_ASSERT_BOUNDS(cond, ...) ((void)0)
 #endif
 
 /* Generic assert hook

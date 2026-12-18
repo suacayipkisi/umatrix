@@ -1,4 +1,4 @@
--std=c23
+-std=c17
 -Isrc
 -Wall
 -Wextra

@@ -112,7 +112,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		);
 		return 0;
 	}
-	if(m->variation <= 0){
+	if(m->variation < 0){
 		UM_ASSERT_MSG_LOGICAL(0,
 			"this matrix is already defined or released, variation_num:{%d}",
 			m->variation
@@ -146,7 +146,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		case ELE_CMPX_SoA:
 			m->data = malloc((size_t)alloc_size);
 			m->data_imag = malloc((size_t)alloc_size);
-			if(m->data_imag != NULL){
+			if(m->data_imag == NULL){
 				UM_ASSERT_MSG_MEMORY(0,
 					"failed to allocate %dx%d %s %s",
 					rows, cols, u_get_store_type(m), u_get_ele_type(m)
@@ -184,7 +184,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		case ELE_CMPX_SoA:
 			m->data = malloc((size_t)alloc_size);
 			m->data_imag = malloc((size_t)alloc_size);
-			if(m->data_imag != NULL){
+			if(m->data_imag == NULL){
 				UM_ASSERT_MSG_MEMORY(0,
 					"failed to allocate %dx%d %s %s",
 					rows, cols, u_get_store_type(m), u_get_ele_type(m)
@@ -193,7 +193,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 			}
 			break;
 		}
-		if(m->col_idx != NULL && m->row_idx != NULL){
+		if(m->col_idx == NULL && m->row_idx == NULL){
 			UM_ASSERT_MSG_MEMORY(0,
 				"failed to allocate %dx%d %s %s",
 				rows, cols, u_get_store_type(m), u_get_ele_type(m)
@@ -203,7 +203,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		break;
 	}
 	}
-	if(m->data != NULL){
+	if(m->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0,
 			"failed to allocate %dx%d %s %s",
 			rows, cols, u_get_store_type(m), u_get_ele_type(m)
@@ -211,7 +211,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		return 0;
 	}
 	
-	m->variation = 0;
+	m->variation = 1;
 	return 1;
 }
 
@@ -242,20 +242,46 @@ int u_reserve(U_Matrix *m, int32_t new_capacity){
 		
 		
 		int32_t *row_temp = realloc(m->row_idx,
-			(size_t)new_capacity * sizeof(*m->row_idx));
-		if(!row_temp) return 0;
+			(size_t)new_capacity * sizeof(*m->row_idx) 
+				+ (m->storage == S_SPARSE_CSR ? 1 : 0)
+		);
+		if(!row_temp) {
+			if(temp) {
+				free(temp); temp = NULL;
+				return 0;
+			}
+		}
 		
 		
 		int32_t *col_temp = realloc(m->col_idx,
 			(size_t)new_capacity * sizeof(*m->col_idx));
-		if(!col_temp) return 0;
+		if(!col_temp){
+			if(temp) {
+				free(temp); temp = NULL;
+			}
+			if(row_temp){
+				free(row_temp); row_temp = NULL;
+			}
+			return 0;
+		}
 		
-		
+		double *temp_imag;
 		if(m->elem == ELE_CMPX_SoA){
-			double *temp_imag = realloc(m->data_imag,
+			temp_imag = realloc(m->data_imag,
 				(size_t)new_capacity * sizeof(*m->data_imag));
 			
-			if(!temp_imag) return 0;
+			if(!temp_imag){
+				if(temp) {
+					free(temp); temp = NULL;
+				}
+				if(row_temp){
+					free(row_temp); row_temp = NULL;
+				}
+				if(col_temp){
+					free(col_temp); col_temp = NULL;
+				}
+				return 0;
+			}
 			m->data_imag = temp_imag;
 		}
 		
@@ -272,8 +298,8 @@ int u_reserve(U_Matrix *m, int32_t new_capacity){
 }
 
 int u_free_null(U_Matrix *m){
-	if(m){
-		UM_ASSERT_NOT_NULL(0);
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
 	if(m->variation == -1){
@@ -309,9 +335,15 @@ int u_free_null(U_Matrix *m){
 }
 
 int u_copy(U_Matrix *m, U_Matrix *out){
-	if(m == NULL){
-		UM_ASSERT_MSG_MEMORY(0,
-			"the matrix that wanted to copy is a NULL pointer"
+	if(m == NULL && out == NULL){
+		UM_ASSERT_MSG_MEMORY(m && out,
+			"the matrix that wanted to copy or given as output is NULL"
+		);
+		return 0;
+	}
+	if(m == out){
+		UM_ASSERT_MSG_LOGICAL(m != out, 
+			"matrix cannot be copied into itself"
 		);
 		return 0;
 	}
@@ -374,7 +406,7 @@ int u_copy(U_Matrix *m, U_Matrix *out){
 		return 0;
 	}
 	
-	out->variation = 0;
+	out->variation = 1;
 	return 1;
 }
 

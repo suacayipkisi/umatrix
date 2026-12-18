@@ -11,8 +11,20 @@
 #define UM_ERROR_BUF_SIZE 512
 #endif
 
-static thread_local char um_last_error_buf[UM_ERROR_BUF_SIZE] = "";
-static thread_local Um_Status um_last_error_status = UM_OK;
+#if defined(_MSC_VER)
+    #define UM_THREAD_LOCAL __declspec(thread)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+    #define UM_THREAD_LOCAL thread_local
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+    #define UM_THREAD_LOCAL _Thread_local
+#elif defined(__GNUC__) || defined(__clang__)
+    #define UM_THREAD_LOCAL __thread
+#else
+    #define UM_THREAD_LOCAL
+#endif
+
+static UM_THREAD_LOCAL char um_last_error_buf[UM_ERROR_BUF_SIZE] = "";
+static UM_THREAD_LOCAL Um_Status um_last_error_status = UM_OK;
 static void um_error_handler_abort(Um_Status status,
     const char *category, const char *func,
     const char *file, int line, const char *msg

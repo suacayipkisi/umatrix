@@ -125,7 +125,7 @@ int u_identity(U_Matrix *m){
             if(m->elem == ELE_CMPX) m->data[2 * i + 1] = 0.0;
             if(m->elem ==ELE_CMPX_SoA) m->data_imag[i] = 0.0;
         }
-        m->row_idx[m->cols + 1] = m->cols;
+        m->row_idx[m->cols] = m->cols;
         m->nnz = m->cols;
         m->sorted = 1;
         m->variation += 1;
