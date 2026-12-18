@@ -24,7 +24,7 @@ When a check fails, the following happens:
 Example:
 
 ```
-[UMATRIX][DIM] um_add (elemental.c:42) [dimension mismatch]: a is 2x3, b is 3x2
+[UMATRIX][DIM] u_add (regular_operations.c:42) [dimension mismatch]: a is 2x3, b is 3x2
 ```
 
 ## Status codes (`Um_Status`)
@@ -47,26 +47,30 @@ Any value outside the enum makes `um_strerror()` return `"unknown error"`.
 
 | Macro                                   | Status                 | Category    | Active when                                   |
 |-----------------------------------------|------------------------|-------------|-----------------------------------------------|
-| `UM_CHECK(cond, status, category, fmt, ...)` | any                    | any         | always, unless `UM_DISABLE_CHECKS`            |
+| `UM_CHECK(cond, status, category, ...)` | any                    | any         | always, unless `UM_DISABLE_CHECKS`            |
 | `UM_ASSERT_NOT_NULL(ptr)`               | `UM_ERR_NULL_PTR`      | `"NULL"`    | always, unless `UM_DISABLE_CHECKS`            |
-| `UM_ASSERT_DIM(cond, fmt, ...)`         | `UM_ERR_DIM_MISMATCH`  | `"DIM"`     | always, unless `UM_DISABLE_CHECKS`            |
-| `UM_ASSERT_MATH(cond, fmt, ...)`        | `UM_ERR_MATH`          | `"MATH"`    | always, unless `UM_DISABLE_CHECKS`            |
-| `UM_ASSERT_MSG_MEMORY(cond, fmt, ...)`  | `UM_ERR_OOM`           | `"MEMORY"`  | always, unless `UM_DISABLE_CHECKS`            |
-| `UM_ASSERT_MSG_LOGICAL(cond, fmt, ...)` | `UM_ERR_LOGICAL`       | `"LOGICAL"` | always, unless `UM_DISABLE_CHECKS`            |
+| `UM_ASSERT_DIM(cond, ...)`              | `UM_ERR_DIM_MISMATCH`  | `"DIM"`     | always, unless `UM_DISABLE_CHECKS`            |
+| `UM_ASSERT_MATH(cond, ...)`             | `UM_ERR_MATH`          | `"MATH"`    | always, unless `UM_DISABLE_CHECKS`            |
+| `UM_ASSERT_MSG_MEMORY(cond, ...)`       | `UM_ERR_OOM`           | `"MEMORY"`  | always, unless `UM_DISABLE_CHECKS`            |
+| `UM_ASSERT_MSG_LOGICAL(cond, ...)`      | `UM_ERR_LOGICAL`       | `"LOGICAL"` | always, unless `UM_DISABLE_CHECKS`            |
 | `UM_ASSERT(cond)`                       | `UM_ERR_LOGICAL`       | `"ASSERT"`  | always, unless `UM_DISABLE_CHECKS`; can be overridden |
-| `UM_ASSERT_BOUNDS(cond, fmt, ...)`      | `UM_ERR_OUT_OF_BOUNDS` | `"BOUNDS"`  | debug builds, or with `UM_ENABLE_BOUNDS_CHECK` |
+| `UM_ASSERT_BOUNDS(cond, ...)`           | `UM_ERR_OUT_OF_BOUNDS` | `"BOUNDS"`  | debug builds, or with `UM_ENABLE_BOUNDS_CHECK` |
 
-`UM_ASSERT_NOT_NULL` and `UM_ASSERT` build their message from the
-stringified expression (`#ptr`, `#cond`), so they take no format string.
+The `...` arguments take a `printf`-style format string followed by any
+optional format values (e.g. `"message"` or `"got %dx%d", r, c`). Folding
+the format string into `...` keeps all macros strictly ISO C17 compliant
+without requiring C23 `__VA_OPT__`. `UM_ASSERT_NOT_NULL` and `UM_ASSERT`
+build their message from the stringified expression (`#ptr`, `#cond`), so
+they take no format string.
 
 Usage inside the library:
 
 ```c
 UM_ASSERT_NOT_NULL(a);
 UM_ASSERT_DIM(a->rows == b->rows && a->cols == b->cols,
-              "a is %zux%zu, b is %zux%zu", a->rows, a->cols, b->rows, b->cols);
+              "a is %dx%d, b is %dx%d", a->rows, a->cols, b->rows, b->cols);
 UM_CHECK(a->rows == a->cols, UM_ERR_NOT_SQUARE, "DIM",
-         "matrix must be square, got %zux%zu", a->rows, a->cols);
+         "matrix must be square, got %dx%d", a->rows, a->cols);
 ```
 
 ## Error modes (`Um_Error_Mode`)
@@ -81,12 +85,12 @@ Select one with `um_set_error_mode()`.
 
 Passing a value outside the enum falls back to `UM_ERROR_MODE_ABORT`.
 
-> **Warning:** the check macros do not `return`. In `LOG` and `SILENT` mode
-> the function that failed a check keeps running with the invalid input
-> (for example a `NULL` pointer or mismatched sizes). That can cause a crash
-> or garbage results right after the error is reported. Use these modes only
-> if the called function also guards against the failure, or for
-> diagnostics.
+> **Note:** the check macros themselves do not `return`. Library functions
+> that return `int` (`1` = success, `0` = failure) check the condition and
+> return `0` after reporting the error so execution stays safe in `LOG` and
+> `SILENT` mode. For `void` functions or unguarded paths, execution continues
+> after the check, so check the function's return value (or use `ABORT` mode
+> during development).
 
 ## Custom error handler
 
@@ -142,9 +146,9 @@ Typical pattern in `SILENT` mode:
 um_set_error_mode(UM_ERROR_MODE_SILENT);
 
 um_clear_error();
-double det = um_det(a);
-if (um_get_last_status() != UM_OK) {
-    fprintf(stderr, "det failed: %s (%s)\n",
+U_Matrix m;
+if (!u_init(&m, S_DENSE, ELE_REAL, rows, cols)) {
+    fprintf(stderr, "u_init failed: %s (%s)\n",
             um_strerror(um_get_last_status()), um_get_last_error());
 }
 ```
@@ -161,7 +165,12 @@ if (um_get_last_status() != UM_OK) {
 
 ## Thread safety
 
-- The last error state (status and message) is per thread.
+- The last error state (status and message) is per thread via `UM_THREAD_LOCAL`
+  (`_Thread_local` in C11/C17, `thread_local` in C23, `__declspec(thread)` on
+  MSVC, `__thread` on older GCC/Clang; falls back to plain `static` if none
+  are supported).
 - The active handler is a single global pointer. Set the error mode or
   handler once at startup, before other threads start using the library;
   changing it while other threads are running is not synchronized.
+- A custom error handler may be invoked concurrently from multiple threads,
+  so its implementation must be thread-safe.
