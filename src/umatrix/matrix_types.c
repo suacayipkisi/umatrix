@@ -78,14 +78,29 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 }
 
 U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
-	UM_ASSERT_BOUNDS(m != NULL && m->data != NULL,
-		"matrix or its data pointer is NULL"
-	);
-	UM_ASSERT_BOUNDS(i < m->rows && j < m->cols,
-                     "index (%d, %d) out of bounds for %dx%d matrix",
-                     i, j, m->rows, m->cols
-    );
-    U_INDEX_ADDRESS address;
+	U_INDEX_ADDRESS address;
+	address.address = NULL;
+	if(i < 0 || j < 0){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"matrix search index cannot be negative, given: (%d, %d)",
+			i, j
+		);
+		address.variation_num = -2;
+	}
+	if(m == NULL || m->data == NULL){
+		UM_ASSERT_BOUNDS(0,
+			"matrix or its data pointer is NULL"
+		);
+		address.variation_num = -2;
+	}
+	if(i >= m->rows || j >= m->cols){
+		UM_ASSERT_BOUNDS(0,
+		                 "index (%d, %d) out of bounds for %dx%d matrix",
+		                 i, j, m->rows, m->cols
+		);
+		address.variation_num = -2;
+	}
+    
     address.variation_num = m->variation;
     switch (m->storage){
 	case S_DENSE:
@@ -102,8 +117,6 @@ U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
 		address.address = search_index_csr(m, i, j);
 		return address;
     }
-    
-    address.address = NULL;
     return address;
 }
 
