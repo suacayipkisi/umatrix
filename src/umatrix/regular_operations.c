@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 suacayipkisi
 
-#include "umatrix/common.h"
+#include "umatrix/error_handling/common.h"
 #include "umatrix/matrix_types.h"
 #include <stdlib.h>
 #include "regular_operations.h"
@@ -145,18 +145,39 @@ int u_identity(U_Matrix *m){
     switch (m->storage) {
     case S_DENSE:
     {
-        for(int32_t i = 0; i < m->rows; ++i){
-            for(int32_t j = 0; j < m->cols; ++j){
-                const int64_t idx = (int64_t)i * m->cols + j;
-                const int64_t data_idx = (m->elem == ELE_CMPX ? 2 * idx : idx);
-                m->data[data_idx] = (i == j ? 1.0 : 0.0);
-                if(m->elem == ELE_CMPX){
+        switch (m->elem) {
+        case ELE_REAL:{
+            for(int32_t i = 0; i < m->rows; ++i){
+                for(int32_t j = 0; j < m->cols; ++j){
+                    const int64_t idx = (int64_t)i * m->cols + j;
+                    const int64_t data_idx = idx;
+                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
+                }
+            }
+            break;
+        }
+        case ELE_CMPX:{
+            for(int32_t i = 0; i < m->rows; ++i){
+                for(int32_t j = 0; j < m->cols; ++j){
+                    const int64_t idx = (int64_t)i * m->cols + j;
+                    const int64_t data_idx = 2 * idx;
+                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
                     m->data[data_idx + 1] = 0.0;
                 }
-                if(m->data_imag){
+            }
+            break;
+        }
+        case ELE_CMPX_SoA:{
+            for(int32_t i = 0; i < m->rows; ++i){
+                for(int32_t j = 0; j < m->cols; ++j){
+                    const int64_t idx = (int64_t)i * m->cols + j;
+                    const int64_t data_idx = idx;
+                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
                     m->data_imag[idx] = 0.0;
                 }
             }
+            break;
+        }
         }
         break;
     }
@@ -164,14 +185,39 @@ int u_identity(U_Matrix *m){
         if(0 == u_reserve(m, m->rows)){
             return 0;
         }
-        for(int32_t i = 0; i < m->cols; ++i){
-            const int64_t k = i;
-            m->row_idx[k] = i;
-            m->col_idx[k] = i;
-            m->data[m->elem == ELE_CMPX ? 2 * k : k] = 1.0;
-            if(m->elem == ELE_CMPX) m->data[2 * k + 1] = 0.0;
-            if(m->elem == ELE_CMPX_SoA) m->data_imag[k] = 0.0;
+        
+        switch (m->elem) {
+        case ELE_REAL:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_idx[k] = i;
+                m->col_idx[k] = i;
+                m->data[k] = 1.0;
+            }
+            break;
         }
+        case ELE_CMPX:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_idx[k] = i;
+                m->col_idx[k] = i;
+                m->data[2 * k] = 1.0;
+                m->data[2 * k + 1] = 0.0;
+            }
+            break;
+        }
+        case ELE_CMPX_SoA:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_idx[k] = i;
+                m->col_idx[k] = i;
+                m->data[k] = 1.0;
+                m->data_imag[k] = 0.0;
+            }
+            break;
+        }
+        }
+        
         m->nnz = m->cols;
         m->sorted = 1;
         m->variation += 1;
@@ -181,14 +227,39 @@ int u_identity(U_Matrix *m){
         if(0 == u_reserve(m, m->rows)){
             return 0;
         }
-        for(int32_t i = 0; i < m->cols; ++i){
-            const int64_t k = i;
-            m->row_ptr[k] = k;
-            m->col_idx[k] = i;
-            m->data[m->elem == ELE_CMPX ? 2 * k : k] = 1.0;
-            if(m->elem == ELE_CMPX) m->data[2 * k + 1] = 0.0;
-            if(m->elem == ELE_CMPX_SoA) m->data_imag[k] = 0.0;
+        
+        switch (m->elem) {
+        case ELE_REAL:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_ptr[k] = k;
+                m->col_idx[k] = i;
+                m->data[k] = 1.0;
+            }
+            break;
         }
+        case ELE_CMPX:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_ptr[k] = k;
+                m->col_idx[k] = i;
+                m->data[2 * k] = 1.0;
+                m->data[2 * k + 1] = 0.0;
+            }
+            break;
+        }
+        case ELE_CMPX_SoA:{
+            for(int32_t i = 0; i < m->cols; ++i){
+                const int64_t k = i;
+                m->row_ptr[k] = k;
+                m->col_idx[k] = i;
+                m->data[k] = 1.0;
+                m->data_imag[k] = 0.0;
+            }
+            break;
+        }
+        }
+        
         m->row_ptr[m->cols] = m->cols;
         m->nnz = m->cols;
         m->sorted = 1;

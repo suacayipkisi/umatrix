@@ -4,7 +4,7 @@
 #ifndef MATRIX_TYPES_H
 #define MATRIX_TYPES_H
 
-#include "umatrix/common.h"
+#include "umatrix/error_handling/common.h"
 #include <stddef.h>
 #include <stdint.h>
 

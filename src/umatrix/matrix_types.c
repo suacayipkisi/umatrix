@@ -2,7 +2,7 @@
 // Copyright (c) 2026 suacayipkisi
 
 #include "matrix_types.h"
-#include "umatrix/common.h"
+#include "umatrix/error_handling/common.h"
 
 #include <stddef.h>
 #include <stdint.h>
