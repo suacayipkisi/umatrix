@@ -22,7 +22,10 @@ typedef enum U_Elem{
     ELE_CMPX_SoA,		/* re, re, re, ..., im, im, im, ... */
 } U_Elem;
 
-/* variatin default 0 | -1 if released(freenull) | -2 if have init problem */
+/* variatin | uninitialized 0           |
+ *          | -1 if released(freenull)  | -2 if have init problem |
+ *          | >= 1 valid                |
+ */
 /* capacity default 9 */
 typedef struct U_Matrix{
     int64_t variation;  /* all changes increases variation */
@@ -45,7 +48,7 @@ typedef struct U_Matrix{
     double *data;		/* dense: rows*cols values | sparse: nnz values.
                  		 * (x2 for complex values)
                  		 */
-    double *data_imag;  /* for only complex values if matrix is TAA */
+    double *data_imag;  /* for only complex values if matrix is SoA */
 } U_Matrix;
 
 typedef struct U_INDEX_ADDRESS{
@@ -104,7 +107,7 @@ typedef struct U_Triplet_Cmpx{
  * in matrix struct 
  */
 
-static inline const char *u_get_store_type(U_Matrix *m){
+static inline const char *u_get_store_type(const U_Matrix *m){
     switch (m->storage){
     case S_DENSE:           return "DENSE_MATRIX";
     case S_SPARSE_COO:      return "SPARSE_COO_MATRIX";
@@ -115,7 +118,7 @@ static inline const char *u_get_store_type(U_Matrix *m){
     return "unknown error";
 }
 
-static inline const char *u_get_ele_type(U_Matrix *m){
+static inline const char *u_get_ele_type(const U_Matrix *m){
     switch (m->elem){
     case ELE_REAL:          return "REAL";
     case ELE_CMPX:          return "COMPLEX";
@@ -136,14 +139,14 @@ static inline int u_is_vector(const U_Matrix *m)
     return m->rows == 1 || m->cols == 1;
 }
 
-/* O(N) for dense
+/* O(1) for dense
  * O(logN) for sparse_coo
  * does not exist as a usual use case
  * too slow to use in a loop
  */
-U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j);
+U_INDEX_ADDRESS u_at(const U_Matrix *m, int32_t i, int32_t j);
 
-static inline double *u_at_dense(U_Matrix *m, int32_t i, int32_t j){
+static inline double *u_at_dense(const U_Matrix *m, int32_t i, int32_t j){
     if(m == NULL) UM_ASSERT_NOT_NULL(m);
     if(i < 0 || j < 0){
         UM_ASSERT_MSG_LOGICAL(0, "index negative (%d, %d)", i, j);
@@ -182,7 +185,7 @@ int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 );
 
 /* copy a matrix, returns a matrix */
-int u_copy(U_Matrix *m, U_Matrix *out);
+int u_copy(const U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
 void u_set_val(U_Matrix *m, double val,
@@ -241,16 +244,14 @@ typedef struct U_Matrix_X_Cmpx{
 typedef U_Matrix_X_Cmpx U_Vector_X_Cmpx;
 
 /* a vector is a col vector originally */
-static inline int ux_is_row_vector(const U_Matrix *m) { return m->rows == 1; }
-static inline int ux_is_col_vector(const U_Matrix *m) { return m->cols == 1; }
-static inline int ux_is_vector(const U_Matrix *m)
+static inline int ux_is_row_vector(const U_Matrix_X *m) { return m->rows == 1; }
+static inline int ux_is_col_vector(const U_Matrix_X *m) { return m->cols == 1; }
+static inline int ux_is_vector(const U_Matrix_X *m)
 {
     return m->rows == 1 || m->cols == 1;
 }
 
-/* O(N) for dense
- * O(logN) for sparse_coo
- */
+/* O(1) */
 double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);
 double *ux_at_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j);
 
@@ -265,5 +266,26 @@ void ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
 /* copy a matrix, returns a matrix */
 U_Matrix_X ux_copy(U_Matrix_X *m);
 U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m);
+
+
+
+
+
+
+/* ========================================================================== */
+/* ========================================================================== */
+/* ===MEMORY OPERATIONS============================================================ */
+
+
+
+
+
+void *um_alloc_array(int64_t count, size_t elem_size);
+
+void *um_realloc_array(void *ptr, int64_t count, size_t elem_size);
+
+void *um_dup_array(const void *src, int64_t alloc_count,
+	int64_t copy_count, size_t elem_size
+);
 
 #endif

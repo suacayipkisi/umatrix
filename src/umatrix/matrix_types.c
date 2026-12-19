@@ -9,17 +9,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-static void *um_alloc_array(int64_t count, size_t elem_size){
+void *um_alloc_array(int64_t count, size_t elem_size){
 	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
 	return malloc(count == 0 ? 1 : (size_t)count * elem_size);
 }
 
-static void *um_realloc_array(void *ptr, int64_t count, size_t elem_size){
+void *um_realloc_array(void *ptr, int64_t count, size_t elem_size){
 	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
 	return realloc(ptr, count == 0 ? 1 : (size_t)count * elem_size);
 }
 
-static void *um_dup_array(const void *src, int64_t alloc_count,
+void *um_dup_array(const void *src, int64_t alloc_count,
 	int64_t copy_count, size_t elem_size
 ){
 	void *dst = um_alloc_array(alloc_count, elem_size);
@@ -39,7 +39,7 @@ static int64_t coo_lower_bound_row(const U_Matrix *m, int32_t i){
     return lo;
 }
 
-static double *search_index_coo(U_Matrix *m, int32_t i, int32_t j){
+static double *search_index_coo(const U_Matrix *m, int32_t i, int32_t j){
 	for (int64_t k = coo_lower_bound_row(m, i);
 			k < m->nnz && m->row_idx[k] == i;
 			++k) {
@@ -49,7 +49,7 @@ static double *search_index_coo(U_Matrix *m, int32_t i, int32_t j){
 	return NULL;
 }
 
-static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
+static double *search_index_csr(const U_Matrix *m, int32_t i, int32_t j){
 	int64_t row_b = m->row_ptr[i];
 	int64_t row_e = m->row_ptr[i + 1];
 	if(row_b == row_e) return NULL;
@@ -77,7 +77,7 @@ static double *search_index_csr(U_Matrix *m, int32_t i, int32_t j){
 	return NULL;
 }
 
-static double *search_coo_csr_linear(U_Matrix *m, int32_t i, int32_t j){
+static double *search_coo_csr_linear(const U_Matrix *m, int32_t i, int32_t j){
 	int64_t index = 0;
 	while(index++){
 		if(m->row_idx[index] == i && m->col_idx[index] == j){
@@ -87,7 +87,7 @@ static double *search_coo_csr_linear(U_Matrix *m, int32_t i, int32_t j){
 	return NULL;
 }
 
-U_INDEX_ADDRESS u_at(U_Matrix *m, int32_t i, int32_t j){
+U_INDEX_ADDRESS u_at(const U_Matrix *m, int32_t i, int32_t j){
 	U_INDEX_ADDRESS address;
 	address.address = NULL;
 	if(m == NULL){
@@ -368,7 +368,7 @@ int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	return 1;
 }
 
-int u_copy(U_Matrix *m, U_Matrix *out){
+int u_copy(const U_Matrix *m, U_Matrix *out){
 	if(m == NULL || out == NULL){
 		UM_ASSERT_NOT_NULL(m);
 		UM_ASSERT_NOT_NULL(out);
@@ -444,9 +444,13 @@ int u_copy(U_Matrix *m, U_Matrix *out){
 	return 1;
 }
 
-void u_set_val(U_Matrix *m, double val);
+void u_set_val(U_Matrix *m, double val,
+	int32_t i, int32_t j
+);
 
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val);
+void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val,
+	int32_t i, int32_t j
+);
 
 
 

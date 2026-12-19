@@ -3,6 +3,7 @@
 
 #include "umatrix/common.h"
 #include "umatrix/matrix_types.h"
+#include <stdlib.h>
 #include "regular_operations.h"
 
 int u_fill(U_Matrix *m, double val){
@@ -75,10 +76,17 @@ int u_zeros(U_Matrix *m){
         break;
     }
     case S_SPARSE_COO:
-    case S_SPARSE_CSR:
     case S_VEC_SPARSE_COO:
-        UM_ASSERT_MSG_LOGICAL(0, "a sparse matrix is already defines as zero");
-        return 0;
+    case S_SPARSE_CSR:{
+        int64_t var = m->variation;
+        U_Storage store_type = m->storage;
+        U_Elem ele_type = m->elem;
+        int32_t rows = m->rows;
+        int32_t cols = m->cols;
+        u_free_null(m);
+        *m = (U_Matrix){0};
+        u_init(m, store_type, ele_type, rows, cols);
+        m->variation = var + 1;
     }
     
     return 1;
@@ -162,26 +170,24 @@ int u_identity(U_Matrix *m){
     return 1;
 }
 
-void u_transpose(U_Matrix *T, U_Matrix a);
+void u_transpose(const U_Matrix *T, U_Matrix a);
 
 void u_convert_to_cmpx(U_Matrix *m);
 
 void u_give_order(U_Matrix *m);
 
-void u_convert_matrix_type(U_Matrix *m,
-    U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
-);
+void u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
 
-void u_add(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_add(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
-void u_sub(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_sub(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
-void u_scale(U_Matrix *b, U_Matrix *a, double k);
+void u_scale(U_Matrix *b, const U_Matrix *a, double k);
 
-void u_scale_cmpx(U_Matrix *b, U_Matrix *a, double k_real, double k_imag);
+void u_scale_cmpx(U_Matrix *b, const U_Matrix *a, double k_real, double k_imag);
 
 
-void u_mult(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_mult(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
 
 
@@ -189,6 +195,8 @@ void u_mult(U_Matrix *c, U_Matrix *a, U_Matrix *b);
 
 
 /* ========================================================================== */
+/* ========================================================================== */
+/* ===SMALL TYPES============================================================ */
 
 
 
@@ -213,13 +221,9 @@ void ux_transpose_cmpx(U_Matrix_X_Cmpx *T, U_Matrix_X_Cmpx a);
 
 void ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
-void ux_convert_matrix_type(U_Matrix *m,
-    U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
-);
-
 void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 
-void ux_set_val_cmpx(U_Matrix_X *m, int32_t i, int32_t j,
+void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 

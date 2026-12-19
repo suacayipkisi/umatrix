@@ -17,7 +17,7 @@ int u_zeros(U_Matrix *m);
 int u_identity(U_Matrix *m);
 
 /* transpose the matrix */
-void u_transpose(U_Matrix *T, U_Matrix a);
+void u_transpose(const U_Matrix *T, U_Matrix a);
 
 /* convert a real matrix to the complex matrix */
 void u_convert_to_cmpx(U_Matrix *m);
@@ -29,9 +29,7 @@ void u_give_order(U_Matrix *m);
  * Some converting options are not available
  * (like converting a complex matrix to a real matrix) 
  */
-void u_convert_matrix_type(U_Matrix *m,
-    U_Storage store_old, U_Elem ele_old, U_Storage store_new, U_Elem ele_new
-);
+void u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
 
 
 
@@ -40,17 +38,17 @@ void u_convert_matrix_type(U_Matrix *m,
  */
  
 /* add two matrix, c = a + b */
-void u_add(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_add(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
 /* substract two matrix, c = a - b */
-void u_sub(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_sub(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
 /* scale matrix with a value, b = k * a */
-void u_scale(U_Matrix *b, U_Matrix *a, double k);
-void u_scale_cmpx(U_Matrix *b, U_Matrix *a, double k_real, double k_imag);
+void u_scale(U_Matrix *b, const U_Matrix *a, double k);
+void u_scale_cmpx(U_Matrix *b, const U_Matrix *a, double k_real, double k_imag);
 
 /* multiplicate two matrix, c = a * b */
-void u_mult(U_Matrix *c, U_Matrix *a, U_Matrix *b);
+void u_mult(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
 
 
@@ -58,6 +56,8 @@ void u_mult(U_Matrix *c, U_Matrix *a, U_Matrix *b);
 
 
 /* ========================================================================== */
+/* ========================================================================== */
+/* ===SMALL TYPES============================================================ */
 
 
 
@@ -85,7 +85,7 @@ void ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
 void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 
-void ux_set_val_cmpx(U_Matrix_X *m, int32_t i, int32_t j,
+void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
@@ -103,6 +103,7 @@ void ux_scale(U_Matrix_X *b, U_Matrix_X *a, double k);
 void ux_scale_cmpx(U_Matrix_X *b, U_Matrix_X *a, double k_real, double k_imag);
 
 void ux_mult(U_Matrix_X *c, U_Matrix_X *a, U_Matrix_X *b);
+
 
 
 #endif
