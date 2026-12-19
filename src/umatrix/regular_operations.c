@@ -16,15 +16,28 @@ int u_fill(U_Matrix *m, double val){
         return 0;
     }
     
-    for(int64_t index = 0; index < m->capacity; ++index){
-        m->data[m->elem == ELE_CMPX ? 2 * index : index] = val;
-        if(m->elem == ELE_CMPX){
-            m->data[2 * index + 1] = 0.0;
-        }
-        if(m->elem == ELE_CMPX_SoA){
-            m->data_imag[index] = 0.0;
+    switch (m->elem) {
+    case ELE_REAL:{
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[index] = val;
+            break;
         }
     }
+    case ELE_CMPX:{
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[2 * index] = val;
+            m->data[2 * index + 1] = 0.0;
+        }
+        break;
+    }
+    case ELE_CMPX_SoA:
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[index] = val;
+            m->data_imag[index] = 0.0;
+        }
+        break;
+    }
+    
     return 1;
 }
 
@@ -43,14 +56,26 @@ int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
         return 0;
     }
     
-    for(int64_t index = 0; index < m->capacity; ++index){
-        m->data[m->elem == ELE_CMPX ? 2 * index : index] = real_val;
-        if(m->elem == ELE_CMPX){
+    switch (m->elem) {
+    case ELE_REAL:{
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[index] = real_val;
+            break;
+        }
+    }
+    case ELE_CMPX:{
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[2 * index] = real_val;
             m->data[2 * index + 1] = imag_val;
         }
-        if(m->elem == ELE_CMPX_SoA){
+        break;
+    }
+    case ELE_CMPX_SoA:
+        for(int64_t index = 0; index < m->capacity; ++index){
+            m->data[index] = real_val;
             m->data_imag[index] = imag_val;
         }
+        break;
     }
     
     return 1;
@@ -64,14 +89,27 @@ int u_zeros(U_Matrix *m){
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
-        for(int64_t index = 0; index < m->capacity; ++index){
-            m->data[m->elem == ELE_CMPX ? 2 * index : index] = 0.0;
-            if(m->elem == ELE_CMPX){
+        switch (m->elem) {
+        case ELE_REAL:{
+            for(int64_t index = 0; index < m->capacity; ++index){
+                m->data[index] = 0.0;
+            }
+            break;
+        }
+        case ELE_CMPX:{
+            for(int64_t index = 0; index < m->capacity; ++index){
+                m->data[2 * index] = 0.0;
                 m->data[2 * index + 1] = 0.0;
             }
-            if(m->data_imag){
+            break;
+        }
+        case ELE_CMPX_SoA:{
+            for(int64_t index = 0; index < m->capacity; ++index){
+                m->data[index] = 0.0;
                 m->data_imag[index] = 0.0;
             }
+            break;
+        }
         }
         break;
     }
@@ -88,7 +126,7 @@ int u_zeros(U_Matrix *m){
         u_init(m, store_type, ele_type, rows, cols);
         m->variation = var + 1;
     }
-    
+    }
     return 1;
 }
 
