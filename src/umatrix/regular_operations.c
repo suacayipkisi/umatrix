@@ -234,6 +234,20 @@ int u_identity(U_Matrix *m){
         if(0 == u_reserve(m, m->rows)){
             return 0;
         }
+        if(m->sorted == 0){
+            int64_t *new_row_ptr = um_alloc_array(
+                (int64_t)m->rows + 1, sizeof(*m->row_ptr)
+            );
+            if(new_row_ptr == NULL){
+                UM_ASSERT_MSG_MEMORY(0,
+                    "failed to allocate row_ptr for %dx%d CSR identity matrix",
+                    m->rows, m->cols
+                );
+                return 0;
+            }
+            free(m->row_idx);
+            m->row_ptr = new_row_ptr;
+        }
         
         switch (m->elem) {
         case ELE_REAL:{

@@ -78,21 +78,11 @@ static double *search_index_csr(const U_Matrix *m, int32_t i, int32_t j){
 }
 
 static double *search_coo_csr_linear(const U_Matrix *m, int32_t i, int32_t j){
-	if(m->storage == S_SPARSE_COO || m->storage == S_VEC_SPARSE_COO){
-		for (int64_t index = 0; index < m->nnz; ++index){
-			if(m->row_idx[index] == i && m->col_idx[index] == j){
-				return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
-			}
+	for (int64_t index = 0; index < m->nnz; ++index){
+		if(m->row_idx[index] == i && m->col_idx[index] == j){
+			return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
 		}
 	}
-	else if(m->storage == S_SPARSE_CSR){
-		for (int64_t index = 0; index < m->nnz; ++index){
-			if(m->row_ptr[index] == i && m->col_idx[index] == j){
-				return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
-			}
-		}
-	}
-	
 	return NULL;
 }
 
@@ -294,7 +284,7 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 		if(!temp) return 0;
 		m->data = temp;
 
-		if(m->storage != S_SPARSE_CSR){
+		if(m->storage != S_SPARSE_CSR || m->sorted == 0){
 			int32_t *row_temp = um_realloc_array(
 				m->row_idx, new_capacity, sizeof(*m->row_idx)
 			);
@@ -420,7 +410,7 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 		ok = (out->data_imag != NULL);
 	}
 	if(ok && m->row_idx != NULL){
-		if(m->storage == S_SPARSE_CSR){
+		if(m->storage == S_SPARSE_CSR && m->sorted != 0){
 			const int64_t n_ptr = (int64_t)m->rows + 1;
 			out->row_ptr = um_dup_array(m->row_ptr, n_ptr, n_ptr,
 				sizeof(*m->row_ptr)
