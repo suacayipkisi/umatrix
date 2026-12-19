@@ -16,6 +16,12 @@ typedef enum Um_Status {
     UM_ERR_OOM,
     UM_ERR_MATH,
     UM_ERR_LOGICAL,
+    UM_ERR_INIT,
+    UM_ERR_RESERVE,
+    UM_ERR_FREENULL,
+    UM_ERR_REUSABLE,
+    UM_ERR_COPY,
+    UM_ERR_SET_VAL,
 } Um_Status;
 
 typedef void Um_Error_Handler(Um_Status status,

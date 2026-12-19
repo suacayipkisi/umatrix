@@ -78,12 +78,21 @@ static double *search_index_csr(const U_Matrix *m, int32_t i, int32_t j){
 }
 
 static double *search_coo_csr_linear(const U_Matrix *m, int32_t i, int32_t j){
-	int64_t index = 0;
-	while(index++){
-		if(m->row_idx[index] == i && m->col_idx[index] == j){
-			return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
+	if(m->storage == S_SPARSE_COO || m->storage == S_VEC_SPARSE_COO){
+		for (int64_t index = 0; index < m->nnz; ++index){
+			if(m->row_idx[index] == i && m->col_idx[index] == j){
+				return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
+			}
 		}
 	}
+	else if(m->storage == S_SPARSE_CSR){
+		for (int64_t index = 0; index < m->nnz; ++index){
+			if(m->row_ptr[index] == i && m->col_idx[index] == j){
+				return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
+			}
+		}
+	}
+	
 	return NULL;
 }
 
@@ -203,7 +212,7 @@ int u_init(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		m->sorted = 0;
 		
 		if(storage_type == S_SPARSE_CSR){
-			m->row_ptr = calloc((size_t)rows + 1, sizeof(*m->row_ptr));
+			m->row_ptr = um_alloc_array(m->capacity, sizeof(*m->row_ptr));
 		} else {
 			m->row_idx = um_alloc_array(m->capacity, sizeof(*m->row_idx));
 		}

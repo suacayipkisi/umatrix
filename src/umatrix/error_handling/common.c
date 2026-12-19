@@ -34,15 +34,21 @@ static Um_Error_Handler *um_active_handler = um_error_handler_abort;
 
 const char *um_strerror(Um_Status status){
     switch (status) {
-        case UM_OK:                return "OK";
-        case UM_ERR_NULL_PTR:      return "NULL pointer";
-        case UM_ERR_DIM_MISMATCH:  return "dimension mismatch";
-        case UM_ERR_NOT_SQUARE:    return "matrix is not square";
-        case UM_ERR_OUT_OF_BOUNDS: return "index out of bounds";
-        case UM_ERR_SINGULAR:      return "singular matrix";
-        case UM_ERR_OOM:           return "out of memory";
-        case UM_ERR_MATH:          return "math error";
-        case UM_ERR_LOGICAL:       return "logical error";
+        case UM_OK:                 return "OK";
+        case UM_ERR_NULL_PTR:       return "NULL pointer";
+        case UM_ERR_DIM_MISMATCH:   return "dimension mismatch";
+        case UM_ERR_NOT_SQUARE:     return "matrix is not square";
+        case UM_ERR_OUT_OF_BOUNDS:  return "index out of bounds";
+        case UM_ERR_SINGULAR:       return "singular matrix";
+        case UM_ERR_OOM:            return "out of memory";
+        case UM_ERR_MATH:           return "math error";
+        case UM_ERR_LOGICAL:        return "logical error";
+        case UM_ERR_INIT:           return "init_function error";
+        case UM_ERR_RESERVE:        return "reserve_function error";
+        case UM_ERR_FREENULL:       return "freenull_function error";
+        case UM_ERR_REUSABLE:       return "reusable_function error";
+        case UM_ERR_COPY:           return "copy_function error";
+        case UM_ERR_SET_VAL:        return "set_val_function error";
     }
     return "unknown error";
 }

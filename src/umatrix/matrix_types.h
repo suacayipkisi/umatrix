@@ -147,17 +147,22 @@ static inline int u_is_vector(const U_Matrix *m)
 U_INDEX_ADDRESS u_at(const U_Matrix *m, int32_t i, int32_t j);
 
 static inline double *u_at_dense(const U_Matrix *m, int32_t i, int32_t j){
-    if(m == NULL) UM_ASSERT_NOT_NULL(m);
+    if(m == NULL) {
+        UM_ASSERT_NOT_NULL(m);
+        return NULL;
+    }
     if(i < 0 || j < 0){
         UM_ASSERT_MSG_LOGICAL(0, "index negative (%d, %d)", i, j);
+        return NULL;
     } 
     if(i >= m->rows || j>= m->cols){
-        UM_ASSERT_DIM(i >= m->rows || j>= m->cols,
+        UM_ASSERT_BOUNDS(0,
             "given i,j are bigger than given matrix: tried (%d,%d), max(%d,%d)",
             i, j, m->rows, m->cols
         );
+        return NULL;
     }
-    return &m->data[(i * m->cols + j) * (m->elem == ELE_CMPX ? 2 : 1)];
+    return &m->data[((int64_t)i * m->cols + j) * (m->elem == ELE_CMPX ? 2 : 1)];
 }
 
 /* set infos and allocate memory for matrix, 1 if success */

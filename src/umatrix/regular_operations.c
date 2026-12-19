@@ -20,8 +20,8 @@ int u_fill(U_Matrix *m, double val){
     case ELE_REAL:{
         for(int64_t index = 0; index < m->capacity; ++index){
             m->data[index] = val;
-            break;
         }
+        break;
     }
     case ELE_CMPX:{
         for(int64_t index = 0; index < m->capacity; ++index){
@@ -58,10 +58,7 @@ int u_fill_cmpx(U_Matrix*m, double real_val, double imag_val){
     
     switch (m->elem) {
     case ELE_REAL:{
-        for(int64_t index = 0; index < m->capacity; ++index){
-            m->data[index] = real_val;
-            break;
-        }
+        return 0;
     }
     case ELE_CMPX:{
         for(int64_t index = 0; index < m->capacity; ++index){
@@ -121,9 +118,19 @@ int u_zeros(U_Matrix *m){
         U_Elem ele_type = m->elem;
         int32_t rows = m->rows;
         int32_t cols = m->cols;
-        u_free_null(m);
+        int freen = u_free_null(m);
+        if(!freen){
+            m->variation = -2;
+            UM_CHECK(0, UM_ERR_FREENULL, "FREENULL", "freenull failed");
+            return 0;
+        }
         *m = (U_Matrix){0};
-        u_init(m, store_type, ele_type, rows, cols);
+        int initn = u_init(m, store_type, ele_type, rows, cols);
+        if(!initn){
+            m->variation = -2;
+            UM_CHECK(0, UM_ERR_INIT, "INIT", "init failed");
+            return 0;
+        }
         m->variation = var + 1;
     }
     }
