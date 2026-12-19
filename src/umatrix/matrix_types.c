@@ -94,6 +94,13 @@ U_INDEX_ADDRESS u_at(const U_Matrix *m, int32_t i, int32_t j){
 		address.variation_num = -2;
 		return address;
 	}
+	if(m->variation <= 0){
+	    UM_ASSERT_MSG_LOGICAL(0,
+	        "matrix is not initialized, freed or have a problem"
+	    );
+	    address.variation_num = -2;
+	    return address;
+	}
 	if(i < 0 || j < 0){
 		UM_ASSERT_MSG_LOGICAL(0,
 			"matrix search index cannot be negative, given: (%d, %d)",
@@ -260,6 +267,12 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
+	if(m->variation <= 0){
+	    UM_ASSERT_MSG_LOGICAL(0,
+	        "matrix is not initialized, freed or have a problem"
+	    );
+	    return 0;
+	}
 	if(m->storage == S_DENSE || m->storage == S_VECTOR) return 0;
 	
 	if(new_capacity < 0){
@@ -379,7 +392,12 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 		);
 		return 0;
 	}
-
+	if(m->variation <= 0){
+	    UM_ASSERT_MSG_LOGICAL(0,
+	        "matrix is not initialized, freed or have a problem"
+	    );
+	    return 0;
+	}
 	const int is_dense = (m->storage == S_DENSE || m->storage == S_VECTOR);
 	const int64_t vals_per_elem = (m->elem == ELE_CMPX ? 2 : 1);
 	const int64_t used = is_dense ? m->capacity : m->nnz;
