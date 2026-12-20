@@ -4,6 +4,7 @@
 #include "umatrix/error_handling/common.h"
 #include "umatrix/matrix_types.h"
 #include <stdlib.h>
+#include <string.h>
 #include "regular_operations.h"
 
 int u_fill(U_Matrix *m, double val){
@@ -104,27 +105,18 @@ int u_zeros(U_Matrix *m){
     switch (m->storage){
     case S_DENSE:
     case S_VECTOR:{
+        const size_t bytes = (size_t)m->capacity * sizeof(*m->data);
         switch (m->elem) {
-        case ELE_REAL:{
-            for(int64_t index = 0; index < m->capacity; ++index){
-                m->data[index] = 0.0;
-            }
+        case ELE_REAL:
+            memset(m->data, 0, bytes);
             break;
-        }
-        case ELE_CMPX:{
-            for(int64_t index = 0; index < m->capacity; ++index){
-                m->data[2 * index] = 0.0;
-                m->data[2 * index + 1] = 0.0;
-            }
+        case ELE_CMPX:
+            memset(m->data, 0, 2 * bytes);
             break;
-        }
-        case ELE_CMPX_SoA:{
-            for(int64_t index = 0; index < m->capacity; ++index){
-                m->data[index] = 0.0;
-                m->data_imag[index] = 0.0;
-            }
+        case ELE_CMPX_SoA:
+            memset(m->data, 0, bytes);
+            memset(m->data_imag, 0, bytes);
             break;
-        }
         }
         break;
     }
@@ -176,39 +168,30 @@ int u_identity(U_Matrix *m){
     switch (m->storage) {
     case S_DENSE:
     {
+        const int64_t n = m->rows;
+        const int64_t stride = (int64_t)m->cols + 1;
+        const size_t bytes = (size_t)m->capacity * sizeof(*m->data);
+        double *d = m->data;
         switch (m->elem) {
-        case ELE_REAL:{
-            for(int32_t i = 0; i < m->rows; ++i){
-                for(int32_t j = 0; j < m->cols; ++j){
-                    const int64_t idx = (int64_t)i * m->cols + j;
-                    const int64_t data_idx = idx;
-                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
-                }
+        case ELE_REAL:
+            memset(d, 0, bytes);
+            for(int64_t i = 0; i < n; ++i){
+                d[i * stride] = 1.0;
             }
             break;
-        }
-        case ELE_CMPX:{
-            for(int32_t i = 0; i < m->rows; ++i){
-                for(int32_t j = 0; j < m->cols; ++j){
-                    const int64_t idx = (int64_t)i * m->cols + j;
-                    const int64_t data_idx = 2 * idx;
-                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
-                    m->data[data_idx + 1] = 0.0;
-                }
+        case ELE_CMPX:
+            memset(d, 0, 2 * bytes);
+            for(int64_t i = 0; i < n; ++i){
+                d[2 * i * stride] = 1.0;
             }
             break;
-        }
-        case ELE_CMPX_SoA:{
-            for(int32_t i = 0; i < m->rows; ++i){
-                for(int32_t j = 0; j < m->cols; ++j){
-                    const int64_t idx = (int64_t)i * m->cols + j;
-                    const int64_t data_idx = idx;
-                    m->data[data_idx] = (i == j ? 1.0 : 0.0);
-                    m->data_imag[idx] = 0.0;
-                }
+        case ELE_CMPX_SoA:
+            memset(d, 0, bytes);
+            memset(m->data_imag, 0, bytes);
+            for(int64_t i = 0; i < n; ++i){
+                d[i * stride] = 1.0;
             }
             break;
-        }
         }
         break;
     }

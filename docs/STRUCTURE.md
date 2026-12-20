@@ -67,3 +67,8 @@ Check [ERROR HANDLING](/docs/error-handling.md) file to more detail.
 - Shortly if a function operates successfully, returns 1; if not, returns 0.
 - Only Um_Status is default 0 for no problem because it is an enum and first
 value is UM_OK. Other error types gets another integer values.
+
+## `u_at` and `u_at_dense`
+
+They exist for reaching a spesific value. This should not used in core loops of
+other funtion implementations for loops.
