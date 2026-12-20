@@ -324,7 +324,7 @@ int u_identity(U_Matrix *m){
     return 1;
 }
 
-void u_transpose(const U_Matrix *T, U_Matrix a);
+void u_transpose(U_Matrix *T, const U_Matrix a);
 
 void u_convert_to_cmpx(U_Matrix *m);
 

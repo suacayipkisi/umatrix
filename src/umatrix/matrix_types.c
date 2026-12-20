@@ -294,28 +294,41 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 		const size_t data_elem_size =
 			(m->elem == ELE_CMPX ? 2 : 1) * sizeof(*m->data);
 		double *temp = um_realloc_array(m->data, new_capacity, data_elem_size);
-		if(!temp) return 0;
+		if(!temp){
+			UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
+			return 0;
+		}
 		m->data = temp;
+		m->variation += 1;
 
 		if(m->storage != S_SPARSE_CSR || m->sorted == 0){
 			int32_t *row_temp = um_realloc_array(
 				m->row_idx, new_capacity, sizeof(*m->row_idx)
 			);
-			if(!row_temp) return 0;
+			if(!row_temp){
+				UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
+				return 0;		
+			}
 			m->row_idx = row_temp;
 		}
 
 		int32_t *col_temp = um_realloc_array(
 			m->col_idx, new_capacity, sizeof(*m->col_idx)
 		);
-		if(!col_temp) return 0;
+		if(!col_temp){
+			UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
+			return 0;		
+		}
 		m->col_idx = col_temp;
 
 		if(m->elem == ELE_CMPX_SoA){
 			double *temp_imag = um_realloc_array(
 				m->data_imag, new_capacity, sizeof(*m->data_imag)
 			);
-			if(!temp_imag) return 0;
+			if(!temp_imag){
+				UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
+				return 0;		
+			}
 			m->data_imag = temp_imag;
 		}
 		break;
@@ -363,7 +376,7 @@ int u_free_null(U_Matrix *m){
 	return 1;
 }
 
-int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
+int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 ){
 	if(m == NULL){

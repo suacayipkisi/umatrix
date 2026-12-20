@@ -185,7 +185,7 @@ int u_free_null(U_Matrix *m);
 /* makes able to use an already defined matrix reusable like
  * new init applied
  */
-int u_set_reuseable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
+int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 );
 
