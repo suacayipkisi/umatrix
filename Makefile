@@ -69,7 +69,8 @@ $(LIB): $(LIB_OBJ)
 	rm -f $@
 	$(AR) rcs $@ $^
 
-# Examples: each examples/<name>.c becomes one executable linked against the library
+# Examples: each examples/<name>.c becomes 
+# one executable linked against the library
 $(OBJ_DIR)/examples/%.o: examples/%.c Makefile
 	@mkdir -p $(@D)
 	$(CC) $(ALL_CFLAGS) $(INCLUDES) $(DEPFLAGS) $(CPPFLAGS) -c $< -o $@
