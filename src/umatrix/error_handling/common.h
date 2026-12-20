@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 suacayipkisi
 
-#ifndef UM_COMMON_H
-#define UM_COMMON_H
+#ifndef UM_COMMON_H_
+#define UM_COMMON_H_
 
 #include <stddef.h>
 
@@ -113,4 +113,4 @@ void um_report_error(Um_Status status, const char *category, const char *func,
             "assertion failed: %s", #cond)
 #endif
 
-#endif // UM_COMMON_H
+#endif // UM_COMMON_H_

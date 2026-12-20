@@ -20,4 +20,4 @@ Ufuk Deniz Konuk (nickname: suacayipkisi, government name: Abdurrahman Konuk)
 
 # Build
 
-gcc in linux, msys2 clang64 in windows (not tried to build on windows yet)
+GCC in linux, MSVC windows (not tried to build on windows yet)

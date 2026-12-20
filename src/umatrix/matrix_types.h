@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 suacayipkisi
 
-#ifndef MATRIX_TYPES_H
-#define MATRIX_TYPES_H
+#ifndef MATRIX_TYPES_H_
+#define MATRIX_TYPES_H_
 
 #include "umatrix/error_handling/common.h"
 #include <stddef.h>
@@ -276,25 +276,4 @@ int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
-
-
-
-
-
-/* ========================================================================== */
-/* ========================================================================== */
-/* ===MEMORY OPERATIONS====================================================== */
-
-
-
-
-
-void *um_alloc_array(int64_t count, size_t elem_size);
-
-void *um_realloc_array(void *ptr, int64_t count, size_t elem_size);
-
-void *um_dup_array(const void *src, int64_t alloc_count,
-	int64_t copy_count, size_t elem_size
-);
-
-#endif
+#endif // MATRIX_TYPES_H_

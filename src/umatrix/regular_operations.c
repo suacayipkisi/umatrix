@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "regular_operations.h"
+#include "umatrix/um_memory.h"
 
 int u_fill(U_Matrix *m, double val){
     if(m == NULL){
@@ -252,7 +253,7 @@ int u_identity(U_Matrix *m){
                 );
                 return 0;
             }
-            free(m->row_idx);
+            um_free(m->row_idx);
             m->row_ptr = new_row_ptr;
         }
         

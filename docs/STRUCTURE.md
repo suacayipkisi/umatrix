@@ -72,3 +72,9 @@ value is UM_OK. Other error types gets another integer values.
 
 They exist for reaching a spesific value. This should not used in core loops of
 other funtion implementations for loops.
+
+# MEMORY
+
+## Use `um_free` for UMATRIX arrays
+
+For compatibility in windows. Use um_free for all arrays in this library.

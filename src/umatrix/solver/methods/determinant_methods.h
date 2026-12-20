@@ -18,4 +18,4 @@ double det_sparse_cholesky();
 /* not able to factorize, n > 10^7 */
 double det_stochastic_lanczos_quadrature();
 
-#endif
+#endif // DETERMINANT_METHODS_H_

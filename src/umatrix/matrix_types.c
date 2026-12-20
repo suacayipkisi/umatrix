@@ -3,31 +3,12 @@
 
 #include "matrix_types.h"
 #include "umatrix/error_handling/common.h"
+#include "umatrix/um_memory.h"
 
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-
-void *um_alloc_array(int64_t count, size_t elem_size){
-	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
-	return malloc(count == 0 ? 1 : (size_t)count * elem_size);
-}
-
-void *um_realloc_array(void *ptr, int64_t count, size_t elem_size){
-	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
-	return realloc(ptr, count == 0 ? 1 : (size_t)count * elem_size);
-}
-
-void *um_dup_array(const void *src, int64_t alloc_count,
-	int64_t copy_count, size_t elem_size
-){
-	void *dst = um_alloc_array(alloc_count, elem_size);
-	if(dst != NULL && copy_count > 0){
-		memcpy(dst, src, (size_t)copy_count * elem_size);
-	}
-	return dst;
-}
 
 static int64_t coo_lower_bound_row(const U_Matrix *m, int32_t i){
     int64_t lo = 0, hi = m->nnz;          /* half-open range [lo, hi) */
@@ -250,10 +231,10 @@ oom:
 		rows, cols, u_get_store_type(m), u_get_ele_type(m)
 	);
 fail:
-	free(m->data);
-	free(m->data_imag);
-	free(m->row_idx);
-	free(m->col_idx);
+	um_free(m->data);
+	um_free(m->data_imag);
+	um_free(m->row_idx);
+	um_free(m->col_idx);
 	m->data = NULL;
 	m->data_imag = NULL;
 	m->row_idx = NULL;
@@ -293,7 +274,9 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 	case S_SPARSE_CSR:{
 		const size_t data_elem_size =
 			(m->elem == ELE_CMPX ? 2 : 1) * sizeof(*m->data);
-		double *temp = um_realloc_array(m->data, new_capacity, data_elem_size);
+		double *temp = um_realloc_array(m->data, m->capacity, new_capacity,
+			data_elem_size
+		);
 		if(!temp){
 			UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
 			return 0;
@@ -303,7 +286,7 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 
 		if(m->storage != S_SPARSE_CSR || m->sorted == 0){
 			int32_t *row_temp = um_realloc_array(
-				m->row_idx, new_capacity, sizeof(*m->row_idx)
+				m->row_idx, m->capacity, new_capacity, sizeof(*m->row_idx)
 			);
 			if(!row_temp){
 				UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
@@ -313,7 +296,7 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 		}
 
 		int32_t *col_temp = um_realloc_array(
-			m->col_idx, new_capacity, sizeof(*m->col_idx)
+			m->col_idx, m->capacity, new_capacity, sizeof(*m->col_idx)
 		);
 		if(!col_temp){
 			UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
@@ -323,7 +306,7 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 
 		if(m->elem == ELE_CMPX_SoA){
 			double *temp_imag = um_realloc_array(
-				m->data_imag, new_capacity, sizeof(*m->data_imag)
+				m->data_imag, m->capacity, new_capacity, sizeof(*m->data_imag)
 			);
 			if(!temp_imag){
 				UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
@@ -351,18 +334,18 @@ int u_free_null(U_Matrix *m){
 		return 0;
 	}
 	
-	free(m->data);
+	um_free(m->data);
 	m->data = NULL;
 	if(m->data_imag){
-		free (m->data_imag);
+		um_free(m->data_imag);
 		m->data_imag = NULL;
 	}
 	if(m->row_idx){
-		free(m->row_idx);
+		um_free(m->row_idx);
 		m->row_idx = NULL;
 	}
 	if(m->col_idx){
-		free(m->col_idx);
+		um_free(m->col_idx);
 		m->col_idx = NULL;
 	}
 	
@@ -564,7 +547,7 @@ int ux_init_cmpx(U_Matrix_X_Cmpx *m, int32_t rows, int32_t cols, int is_SoA){
 	if(is_SoA == 1){
 		m->data_imag = um_alloc_array(count, sizeof(*m->data_imag));
 		if(m->data_imag == NULL){
-			free(m->data);
+			um_free(m->data);
 			m->data = NULL;
 			UM_ASSERT_MSG_MEMORY(0,
 				"failed to allocate %dx%d, complex SoA small matrix",
@@ -583,7 +566,7 @@ int ux_free_null(U_Matrix_X *m){
 		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
-	free(m->data);
+	um_free(m->data);
 	m->data = NULL;
 	return 1;
 }
@@ -593,9 +576,9 @@ int ux_free_null_cmpx(U_Matrix_X_Cmpx *m){
 		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
-	free(m->data);
+	um_free(m->data);
 	m->data = NULL;
-	free(m->data_imag);
+	um_free(m->data_imag);
 	m->data_imag = NULL;
 	return 1;
 }
@@ -647,7 +630,7 @@ int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out){
 			sizeof(*m->data_imag)
 		);
 		if(out->data_imag == NULL){
-			free(out->data);
+			um_free(out->data);
 			out->data = NULL;
 		}
 	}

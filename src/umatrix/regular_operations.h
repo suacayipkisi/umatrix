@@ -105,4 +105,4 @@ void ux_mult(U_Matrix_X *c, const U_Matrix_X *a, const U_Matrix_X *b);
 
 
 
-#endif
+#endif // REGULAR_OPERATIONS_H_
