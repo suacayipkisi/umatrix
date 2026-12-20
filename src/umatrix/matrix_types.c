@@ -110,7 +110,7 @@ U_INDEX_ADDRESS u_at(const U_Matrix *m, int32_t i, int32_t j){
 		return address;
 	}
 	if(m->data == NULL){
-		UM_ASSERT_BOUNDS(0,
+		UM_ASSERT_MSG_MEMORY(0,
 			"matrix's data pointer is NULL"
 		);
 		address.variation_num = -2;
@@ -510,127 +510,160 @@ double *ux_at_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j){
 	}
 }
 
-U_Matrix_X ux_init(int32_t rows, int32_t cols){
-	U_Matrix_X m = {0};
-	if(rows <= 0 || cols <= 0){
-		UM_ASSERT_MSG_LOGICAL(0,
-			"row and column info cannot be zero or negative. given:(%dx%d)",
-			rows, cols
-		);
-		return m;
-	}
-	m.rows = rows;
-	m.cols = cols;
-	const int64_t count = (int64_t)rows * cols;
-	m.data = um_alloc_array(count, sizeof(*m.data));
-	UM_ASSERT_MSG_MEMORY(m.data != NULL,
-		"failed to allocate %dx%d, real small matrix",
-		rows, cols
-	);
-	return m;
-}
-
-U_Matrix_X_Cmpx ux_init_cmpx(int32_t rows, int32_t cols, int is_SoA){
-	U_Matrix_X_Cmpx m = {0};
-	if(rows <= 0 || cols <= 0){
-		UM_ASSERT_MSG_LOGICAL(0,
-			"row and column info cannot be zero or negative. given:(%dx%d)",
-			rows, cols
-		);
-		return m;
-	}
-	m.rows = rows;
-	m.cols = cols;
-	const int64_t count = (int64_t)rows * cols;
-	m.data = um_alloc_array(
-		count, (is_SoA == 1 ? 1 : 2) * sizeof(*m.data)
-	);
-	UM_ASSERT_MSG_MEMORY(m.data != NULL,
-		"failed to allocate %dx%d small matrix",
-		rows, cols
-	);
-	if(is_SoA == 1){
-		m.data_imag = um_alloc_array(count, sizeof(*m.data_imag));
-		UM_ASSERT_MSG_MEMORY(m.data_imag != NULL,
-			"failed to allocate %dx%d, complex SoA small matrix",
-			rows, cols
-		);
-	} else {
-		m.data_imag = NULL;
-	}
-	return m;
-}
-
-void ux_free_null(U_Matrix_X *m){
-	UM_ASSERT_NOT_NULL(m);
-	free(m->data);
-	m->data = NULL;
-}
-
-void ux_free_null_cmpx(U_Matrix_X_Cmpx *m){
-	UM_ASSERT_NOT_NULL(m);
-	free(m->data);
-	m->data = NULL;
-	if(m->data_imag){
-		free(m->data_imag);
-		m->data_imag = NULL;
-	}
-}
-
-U_Matrix_X ux_copy(U_Matrix_X *m){
-	U_Matrix_X out = {0};
+int ux_init(U_Matrix_X *m, int32_t rows, int32_t cols){
 	if(m == NULL){
 		UM_ASSERT_NOT_NULL(m);
-		return out;
+		return 0;
 	}
+	*m = (U_Matrix_X){0};
+	if(rows <= 0 || cols <= 0){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"row and column info cannot be zero or negative. given:(%dx%d)",
+			rows, cols
+		);
+		return 0;
+	}
+	const int64_t count = (int64_t)rows * cols;
+	m->data = um_alloc_array(count, sizeof(*m->data));
+	if(m->data == NULL){
+		UM_ASSERT_MSG_MEMORY(0,
+			"failed to allocate %dx%d, real small matrix",
+			rows, cols
+		);
+		return 0;
+	}
+	m->rows = rows;
+	m->cols = cols;
+	return 1;
+}
+
+int ux_init_cmpx(U_Matrix_X_Cmpx *m, int32_t rows, int32_t cols, int is_SoA){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	*m = (U_Matrix_X_Cmpx){0};
+	if(rows <= 0 || cols <= 0){
+		UM_ASSERT_MSG_LOGICAL(0,
+			"row and column info cannot be zero or negative. given:(%dx%d)",
+			rows, cols
+		);
+		return 0;
+	}
+	const int64_t count = (int64_t)rows * cols;
+	m->data = um_alloc_array(
+		count, (is_SoA == 1 ? 1 : 2) * sizeof(*m->data)
+	);
+	if(m->data == NULL){
+		UM_ASSERT_MSG_MEMORY(0,
+			"failed to allocate %dx%d small matrix",
+			rows, cols
+		);
+		return 0;
+	}
+	if(is_SoA == 1){
+		m->data_imag = um_alloc_array(count, sizeof(*m->data_imag));
+		if(m->data_imag == NULL){
+			free(m->data);
+			m->data = NULL;
+			UM_ASSERT_MSG_MEMORY(0,
+				"failed to allocate %dx%d, complex SoA small matrix",
+				rows, cols
+			);
+			return 0;
+		}
+	}
+	m->rows = rows;
+	m->cols = cols;
+	return 1;
+}
+
+int ux_free_null(U_Matrix_X *m){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	free(m->data);
+	m->data = NULL;
+	return 1;
+}
+
+int ux_free_null_cmpx(U_Matrix_X_Cmpx *m){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	free(m->data);
+	m->data = NULL;
+	free(m->data_imag);
+	m->data_imag = NULL;
+	return 1;
+}
+
+int ux_copy(const U_Matrix_X *m, U_Matrix_X *out){
+	if(m == NULL || out == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		UM_ASSERT_NOT_NULL(out);
+		return 0;
+	}
+	if(m == out){
+		UM_ASSERT_MSG_LOGICAL(0, "matrix cannot be copied into itself");
+		return 0;
+	}
+	*out = (U_Matrix_X){0};
 
 	const int64_t count = (int64_t)m->rows * m->cols;
-	out.data = um_dup_array(m->data, count, count, sizeof(*m->data));
-	if(out.data == NULL){
+	out->data = um_dup_array(m->data, count, count, sizeof(*m->data));
+	if(out->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d small matrix",
 			m->rows, m->cols
 		);
-		return out;
+		return 0;
 	}
-	out.rows = m->rows;
-	out.cols = m->cols;
-	return out;
+	out->rows = m->rows;
+	out->cols = m->cols;
+	return 1;
 }
 
-U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m){
-	U_Matrix_X_Cmpx out = {0};
-	if(m == NULL){
+int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out){
+	if(m == NULL || out == NULL){
 		UM_ASSERT_NOT_NULL(m);
-		return out;
+		UM_ASSERT_NOT_NULL(out);
+		return 0;
 	}
+	if(m == out){
+		UM_ASSERT_MSG_LOGICAL(0, "matrix cannot be copied into itself");
+		return 0;
+	}
+	*out = (U_Matrix_X_Cmpx){0};
 
 	const int64_t count = (int64_t)m->rows * m->cols;
 	const int is_soa = (m->data_imag != NULL);
 	const int64_t n_data = is_soa ? count : 2 * count;
 
-	out.data = um_dup_array(m->data, n_data, n_data, sizeof(*m->data));
-	if(out.data != NULL && is_soa){
-		out.data_imag = um_dup_array(m->data_imag, count, count,
+	out->data = um_dup_array(m->data, n_data, n_data, sizeof(*m->data));
+	if(out->data != NULL && is_soa){
+		out->data_imag = um_dup_array(m->data_imag, count, count,
 			sizeof(*m->data_imag)
 		);
-		if(out.data_imag == NULL){
-			free(out.data);
-			out.data = NULL;
+		if(out->data_imag == NULL){
+			free(out->data);
+			out->data = NULL;
 		}
 	}
-	if(out.data == NULL){
+	if(out->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d complex small matrix",
 			m->rows, m->cols
 		);
-		return out;
+		return 0;
 	}
-	out.rows = m->rows;
-	out.cols = m->cols;
-	return out;
+	out->rows = m->rows;
+	out->cols = m->cols;
+	return 1;
 }
 
-void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+int ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 
-void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
+int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );

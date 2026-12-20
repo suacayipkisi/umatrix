@@ -259,20 +259,20 @@ double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);
 double *ux_at_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j);
 
 /* set infos and allocate memory for matrix */
-U_Matrix_X ux_init(int32_t rows, int32_t cols);
-U_Matrix_X_Cmpx ux_init_cmpx(int32_t rows, int32_t cols, int is_SoA);
+int ux_init(U_Matrix_X *m, int32_t rows, int32_t cols);
+int ux_init_cmpx(U_Matrix_X_Cmpx *m, int32_t rows, int32_t cols, int is_SoA);
 
 /* release memory to delete matrix */
-void ux_free_null(U_Matrix_X *m);
-void ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
+int ux_free_null(U_Matrix_X *m);
+int ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
 
 /* copy a matrix, returns a matrix */
-U_Matrix_X ux_copy(U_Matrix_X *m);
-U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m);
+int ux_copy(const U_Matrix_X *m, U_Matrix_X *out);
+int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out);
 
-void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+int ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 
-void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
+int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
