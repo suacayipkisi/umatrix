@@ -383,7 +383,7 @@ int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 		UM_ASSERT_NOT_NULL(m);
 		return 0;
 	}
-	if(0 == u_free_null(m)){
+	if(m->variation != -1 && 0 == u_free_null(m)){
 		return 0;
 	}
 	*m = (U_Matrix){0};
