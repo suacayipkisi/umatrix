@@ -249,8 +249,8 @@ typedef struct U_Matrix_X_Cmpx{
 typedef U_Matrix_X_Cmpx U_Vector_X_Cmpx;
 
 /* a vector is a col vector originally */
-static inline int ux_is_row_vector(const U_Matrix_X *m) { return m->rows == 1; }
-static inline int ux_is_col_vector(const U_Matrix_X *m) { return m->cols == 1; }
+static inline int ux_is_row_vector(const U_Matrix_X *m) {return m->rows == 1;}
+static inline int ux_is_col_vector(const U_Matrix_X *m) {return m->cols == 1;}
 static inline int ux_is_vector(const U_Matrix_X *m)
 {
     return m->rows == 1 || m->cols == 1;
@@ -272,6 +272,12 @@ void ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
 U_Matrix_X ux_copy(U_Matrix_X *m);
 U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m);
 
+void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+
+void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
+    double real_val, double imag_val
+);
+
 
 
 
@@ -279,7 +285,7 @@ U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m);
 
 /* ========================================================================== */
 /* ========================================================================== */
-/* ===MEMORY OPERATIONS============================================================ */
+/* ===MEMORY OPERATIONS====================================================== */
 
 
 

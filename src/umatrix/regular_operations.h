@@ -83,12 +83,6 @@ void ux_transpose_cmpx(U_Matrix_X_Cmpx *T, const U_Matrix_X_Cmpx a);
 /* convert a real matrix to the complex matrix */
 void ux_convert_to_cmpx(const U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
-void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
-
-void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
-    double real_val, double imag_val
-);
-
 /* 
  * BASIC MATRIX OPERATIONS
  */

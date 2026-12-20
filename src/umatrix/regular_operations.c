@@ -373,20 +373,14 @@ void ux_transpose(U_Matrix_X *T, U_Matrix_X a);
 
 void ux_transpose_cmpx(U_Matrix_X_Cmpx *T, U_Matrix_X_Cmpx a);
 
-void ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
+void ux_convert_to_cmpx(const U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
-void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+void u_add(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
-void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
-    double real_val, double imag_val
-);
+void u_sub(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
-void ux_add(U_Matrix_X *c, U_Matrix_X *a, U_Matrix_X *b);
+void u_scale(U_Matrix *b, const U_Matrix *a, double k);
 
-void ux_sub(U_Matrix_X *c, U_Matrix_X*a, U_Matrix_X *b);
+void u_scale_cmpx(U_Matrix *b, const U_Matrix *a, double k_real, double k_imag);
 
-void ux_scale(U_Matrix_X *b, U_Matrix_X *a, double k);
-
-void ux_scale_cmpx(U_Matrix_X *b, U_Matrix_X *a, double k_real, double k_imag);
-
-void ux_mult(U_Matrix_X *c, U_Matrix_X *a, U_Matrix_X *b);
+void u_mult(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
