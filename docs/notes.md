@@ -139,16 +139,59 @@ Never use `long` for sizes: it is 32-bit on Windows.
   are 64 bytes. `malloc` only guarantees 16-byte alignment, so wide loads
   straddle two lines (split loads). All arrays come from `um_alloc_array`,
   which returns 64-byte-aligned memory:
-  - POSIX: `aligned_alloc(64, size)` (size rounded up to a multiple of 64),
-    freed with `free`.
+  - POSIX: `posix_memalign(&p, 64, size)` with the exact size, freed with
+    `free`. `aligned_alloc` is avoided: it requires the size to be a multiple
+    of the alignment, and rounding up hides small overflows from ASan (writes
+    into the padding are legal memory). With exact sizes, ASan reports an
+    off-by-one write. Under `-std=c17`, `posix_memalign` needs
+    `#define _POSIX_C_SOURCE 200112L` before any include in that file.
   - Windows: `_aligned_malloc` / `_aligned_free`. Calling plain `free` on it
     crashes, so **every library buffer is released with `um_free`**.
   - There is no aligned `realloc`; `um_realloc_array(ptr, old, new, size)`
     allocates, copies and frees.
-- **Rounding up** to a multiple: `((n + a - 1) / a) * a`. The bit trick
-  `(n + a - 1) & ~(a - 1)` gives the same result only when `a` is a power of
-  two; the compiler emits the same code for a constant power of two anyway.
+- **Rounding up** to a multiple (general technique, no longer used by the
+  allocator): `((n + a - 1) / a) * a`. The bit trick `(n + a - 1) & ~(a - 1)`
+  gives the same result only when `a` is a power of two; the compiler emits
+  the same code for a constant power of two anyway.
 - **Overflow guards mirror the operation:** adding `a - 1` requires
   `n <= SIZE_MAX - (a - 1)`.
 - **`_Static_assert`** checks compile-time constants (`sizeof`, macros) at zero
   runtime cost, e.g. that `UM_ALIGN` is a power of two.
+
+## 9. Memory placement on servers (NUMA, first touch)
+
+- **Pages are assigned lazily.** `malloc` / `posix_memalign` reserve address
+  space only. Physical RAM is attached in 4 KB pages on the first write (a
+  page fault: the kernel finds a page, zeroes it, maps it). The first write to
+  fresh memory is therefore slower than later ones.
+- **NUMA:** on multi-socket servers (and some single-socket server chips, e.g.
+  AMD EPYC with NPS > 1 or Intel Xeon with Sub-NUMA Clustering) each socket has
+  its own RAM. Local access is fast; remote access goes over the socket link
+  and is roughly 1.5-2x slower. Desktop and laptop CPUs are a single node
+  (`lscpu`: "NUMA node(s): 1"), so none of this shows there.
+- **First touch policy:** Linux places a page on the node of the thread that
+  first writes it. If one thread initializes a matrix, every page lands on one
+  node; in a later parallel kernel, threads on the other socket read remote
+  memory and one memory controller carries the whole load.
+- **Rules in umatrix:**
+  - `u_init` never touches the buffers it allocates.
+  - Dense init/fill runs in parallel with the same `schedule(static)`
+    partitioning as the compute kernels, so each thread first touches the
+    slice it will later work on.
+  - Partitioning is consistent: every kernel that fills or reads a matrix
+    gives the same row ranges to the same threads.
+  - Sparse (CSR) assembly and COO -> CSR conversion are done in parallel row
+    blocks, balanced by nnz, each block built by the thread that processes it
+    in SpMV. The stiffness matrix is read on every solver iteration, so a
+    serial build costs bandwidth on every iteration.
+  - `calloc` is not an option: there is no aligned `calloc`.
+- **Running on a server:**
+  - Pin threads, otherwise first-touch locality is lost when threads migrate:
+    `OMP_PROC_BIND=close OMP_PLACES=cores`.
+  - `numactl --hardware` shows the topology; `numactl --interleave=all`
+    spreads memory across nodes for data that only one thread can fill.
+- **Clusters:** threads cannot reach another machine's memory. FEM codes scale
+  across machines with MPI and domain decomposition (one rank per NUMA node or
+  per core, as in PETSc and Trilinos). umatrix stays the fast local library
+  inside each rank, so it must stay thread-safe and avoid global state;
+  communication belongs to the FEM layer.

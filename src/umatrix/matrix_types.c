@@ -645,8 +645,42 @@ int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out){
 	return 1;
 }
 
-int ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+int ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if((i < 0) || (j < 0) || (i >= m->rows) || (j >= m->cols)){
+		UM_ASSERT_BOUNDS(0,
+			"indices are negative or bigger than matrix (%d,%d) in (%d, %d)",
+			i, j, m->rows, m->cols
+		);
+		return 0;
+	}
+	m->data[(int64_t)i * m->cols + j] = val;
+	return 1;
+}
 
 int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
-);
+){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if((i < 0) || (j < 0) || (i >= m->rows) || (j >= m->cols)){
+		UM_ASSERT_BOUNDS(0,
+			"indices are negative or bigger than matrix (%d,%d) in (%d, %d)",
+			i, j, m->rows, m->cols
+		);
+		return 0;
+	}
+	if(m->data_imag == NULL){
+		m->data[2 * ((int64_t)i * m->cols + j)] = real_val;
+		m->data[2 * ((int64_t)i * m->cols + j) + 1] = imag_val;
+		return 1;
+	}
+	m->data[(int64_t)i * m->cols + j] = real_val;
+	m->data_imag[(int64_t)i * m->cols + j] = imag_val;
+	return 1;
+}

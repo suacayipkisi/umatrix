@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 suacayipkisi
 
+#define _POSIX_C_SOURCE 200112L
+
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -17,13 +19,13 @@ void um_free(void *ptr){
 
 void *um_alloc_array(int64_t count, size_t elem_size){
 	if(count < 0 || (uint64_t)count > SIZE_MAX / elem_size) return NULL;
-	size_t bytes = count == 0 ? 1 : (size_t)count * elem_size;
-	if(bytes > SIZE_MAX - (UM_ALIGN - 1)) return NULL;
-	bytes = ((bytes + UM_ALIGN - 1) / UM_ALIGN) * UM_ALIGN;
+	const size_t bytes = count == 0 ? 1 : (size_t)count * elem_size;
 #ifdef _WIN32
 	return _aligned_malloc(bytes, UM_ALIGN);
 #else
-	return aligned_alloc(UM_ALIGN, bytes);
+	void *ptr = NULL;
+	if(posix_memalign(&ptr, UM_ALIGN, bytes) != 0) return NULL;
+	return ptr;
 #endif
 }
 
