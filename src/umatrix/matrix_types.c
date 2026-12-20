@@ -474,12 +474,12 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 	return 1;
 }
 
-void u_set_val(U_Matrix *m, double val,
-	int32_t i, int32_t j
+void u_set_val(U_Matrix *m, int32_t i, int32_t j,
+    double val
 );
 
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val,
-	int32_t i, int32_t j
+void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
+    double real_val, double imag_val
 );
 
 
@@ -628,3 +628,9 @@ U_Matrix_X_Cmpx ux_copy_cmpx(U_Matrix_X_Cmpx *m){
 	out.cols = m->cols;
 	return out;
 }
+
+void ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
+
+void ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
+    double real_val, double imag_val
+);

@@ -193,13 +193,11 @@ int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 int u_copy(const U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
-void u_set_val(U_Matrix *m, double val,
-    int32_t i, int32_t j
-);
+void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
 
 /* set a complex value in asparse matrix */
-void u_set_val_cmpx(U_Matrix *m, double real_val, double imag_val, 
-    int32_t i, int32_t j
+void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
+    double real_val, double imag_val
 );
 
 
