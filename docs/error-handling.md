@@ -1,7 +1,7 @@
 # Error Handling
 
-All error reporting in umatrix goes through `src/umatrix/common.h`
-(implementation in `src/umatrix/common.c`). This document describes the
+All error reporting in umatrix goes through `src/umatrix/error_handling/common.h`
+(implementation in `src/umatrix/error_handling/common.c`). This document describes the
 status codes, the error modes, the check macros and the build flags that
 control them.
 

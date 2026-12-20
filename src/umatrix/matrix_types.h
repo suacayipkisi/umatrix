@@ -19,7 +19,7 @@ typedef enum U_Storage{
 typedef enum U_Elem{
     ELE_REAL = 0,
     ELE_CMPX,			/* re, im, re, im, ... */
-    ELE_CMPX_SoA,		/* re, re, re, ..., im, im, im, ... */
+    ELE_CMPX_SoA,		/* data: re, re, ...; data_imag: im, im, ... */
 } U_Elem;
 
 /* variatin | uninitialized 0           |
@@ -94,17 +94,17 @@ typedef struct U_Triplet_Cmpx{
  * regular cmpx real val 	(2 * (i * cols + j))
  * regular cmpx imag val		(2 * (i * cols + j)) + 1
  
- * regular cmpx taa real val	(i * stride + j)
- * regular cmpx taa imag val	(i * stride + j) + (cols * rows)
+ * regular cmpx SoA real val	data[i * cols + j]
+ * regular cmpx SoA imag val	data_imag[i * cols + j]
  
  * sparse vals -> they has their own search functions
  * one rule for sparse vals: if a sparse cmpx matrix val is not cmpx,you need
  * to consider or ensure there is a imag value defined as 0.0 and it
  * has an address
  
- * sparse cmxp imag val		(real_val + 1)
- * sparse cmpx taa imag val	(real_val + size_of_sparse) size of sparse defined
- * in matrix struct 
+ * sparse cmpx imag val		(real_val + 1)
+ * sparse cmpx SoA imag val	data_imag[k], k is the index of the real value
+ * in data
  */
 
 static inline const char *u_get_store_type(const U_Matrix *m){
@@ -122,7 +122,7 @@ static inline const char *u_get_ele_type(const U_Matrix *m){
     switch (m->elem){
     case ELE_REAL:          return "REAL";
     case ELE_CMPX:          return "COMPLEX";
-    case ELE_CMPX_SoA:      return "COMPLEX_TAA";
+    case ELE_CMPX_SoA:      return "COMPLEX_SoA";
     }
     return "unknown error";
 }
@@ -189,7 +189,7 @@ int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 	int32_t rows, int32_t cols
 );
 
-/* copy a matrix, returns a matrix */
+/* copy m into out, returns 1 on success and 0 on error */
 int u_copy(const U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
@@ -266,7 +266,7 @@ int ux_init_cmpx(U_Matrix_X_Cmpx *m, int32_t rows, int32_t cols, int is_SoA);
 int ux_free_null(U_Matrix_X *m);
 int ux_free_null_cmpx(U_Matrix_X_Cmpx *m);
 
-/* copy a matrix, returns a matrix */
+/* copy m into out, returns 1 on success and 0 on error */
 int ux_copy(const U_Matrix_X *m, U_Matrix_X *out);
 int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out);
 
