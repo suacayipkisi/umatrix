@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 suacayipkisi
 
-#include "umatrix/error_handling/common.h"
 #define _POSIX_C_SOURCE 200112L
 
+#include <inttypes.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "umatrix/error_handling/common.h"
 #include "umatrix/um_memory.h"
 
 void um_free(void *ptr){
@@ -57,14 +58,14 @@ void *um_dup_array(const void *src, int64_t alloc_count,
 int64_t um_grow_capacity(int64_t current, int64_t needed){
 	if(current < 0){
 		UM_ASSERT_MSG_LOGICAL(0, "current capacity cannot be negative");
-		return 0;
+		return -1;
 	}
 	if(needed <= current){
 		UM_ASSERT_MSG_LOGICAL(0,
-			"nedded_cap(%ld) is smaller or equal with current_cap(%ld)",
+			"needed_cap(%" PRId64 ") <= current_cap(%" PRId64 ")",
 			needed, current
 		);
-		return 0;
+		return current;
 	}
 	int64_t capacity = current < 9 ? 9 : current;
 	while(capacity < needed){

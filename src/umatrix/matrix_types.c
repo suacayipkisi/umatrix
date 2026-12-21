@@ -512,13 +512,18 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
     case S_DENSE:
     case S_VECTOR:{
     		switch(m->elem){
-    		case ELE_REAL:
+    		case ELE_REAL:{
+    			m->data[(int64_t)i * m->cols + j] = val;
+    			break;
+    		}
     		case ELE_CMPX_SoA:{
     			m->data[(int64_t)i * m->cols + j] = val;
+    			m->data_imag[(int64_t)i * m->cols + j] = 0.0;
     			break;
     		}
     		case ELE_CMPX:{
     			m->data[2 * ((int64_t)i * m->cols + j)] = val;
+    			m->data[2 * ((int64_t)i * m->cols + j) + 1] = 0.0;
     			break;
     		}
     		}
@@ -553,7 +558,7 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         		m->row_idx[index] = i;
         		m->col_idx[index] = j;
         		m->data[2 * index] = val;
-        		m->data_imag[2 * index + 1] = 0.0;
+        		m->data[2 * index + 1] = 0.0;
         		break;
         }
         case ELE_CMPX_SoA:{
@@ -577,7 +582,7 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
     case S_SPARSE_CSR:{
     		if(m->sorted == 1){
     			UM_ASSERT_MSG_LOGICAL(0,
-    				"canot set_val for signed CSR matrix (sorted CSR)"
+    				"cannot set_val for signed CSR matrix (sorted CSR)"
     			);
     			return 0;
     		}
@@ -628,9 +633,9 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         }
         }
         break;
-    		break;
     }
     }
+    m->variation += 1;
     return 1;
 }
 
@@ -696,7 +701,7 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
         		m->row_idx[index] = i;
         		m->col_idx[index] = j;
         		m->data[2 * index] = real_val;
-        		m->data_imag[2 * index + 1] = imag_val;
+        		m->data[2 * index + 1] = imag_val;
         		break;
         }
         case ELE_CMPX_SoA:{
@@ -720,7 +725,7 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     case S_SPARSE_CSR:{
     		if(m->sorted == 1){
     			UM_ASSERT_MSG_LOGICAL(0,
-    				"canot set_val for signed CSR matrix (sorted CSR)"
+    				"cannot set_val for signed CSR matrix (sorted CSR)"
     			);
     			return 0;
     		}
@@ -763,9 +768,9 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
         }
         }
         break;
-    		break;
     }
     }
+    m->variation += 1;
     return 1;
 }
 
