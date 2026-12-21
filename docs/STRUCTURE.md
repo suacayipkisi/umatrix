@@ -73,6 +73,12 @@ value is UM_OK. Other error types gets another integer values.
 They exist for reaching a spesific value. This should not used in core loops of
 other funtion implementations for loops.
 
+## `set_val` Does not exist for setting a bunch of values.
+
+This implementation exist for only one or a few values. Use other methods to
+set too many values in a matrix. Also assumes CSR matrix is not sorted and
+breaks a sorted COO matrix.
+
 # MEMORY
 
 ## Use `um_free` for UMATRIX arrays

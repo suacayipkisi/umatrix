@@ -11,7 +11,7 @@
 typedef enum U_Storage{
     S_DENSE = 0,
     S_SPARSE_COO,		/* row_idx[nnz], col_idx[nnz] */
-    S_SPARSE_CSR,		/* row_ptr[rows + 1], col_idx[nnz] */
+    S_SPARSE_CSR,		/* row_ptr[rows + 1] or row_ptr[nnz] if unsorted */
     S_VECTOR,           /* vectors are just matrices */
     S_VEC_SPARSE_COO,
 } U_Storage;
@@ -38,7 +38,8 @@ typedef struct U_Matrix{
     int32_t sorted;     /* default 1 if matrix is dense */
     union {
         int32_t *row_idx; /* COO / VEC_COO: nnz row indices (NULL for dense) */
-        int64_t *row_ptr; /* CSR: rows + 1 row offsets, row_ptr[rows] == nnz */
+        int64_t *row_ptr; /* CSR sorted: rows + 1 offsets, row_ptr[rows] == nnz
+                           * CSR unsorted: nnz row indices, like COO */
     };
     int32_t *col_idx;   /* NULL if it is dense */
     
@@ -193,10 +194,10 @@ int u_set_reusable(U_Matrix *m, U_Storage storage_type, U_Elem ele_type,
 int u_copy(const U_Matrix *m, U_Matrix *out);
 
 /* set a value in a sparse matrix */
-void u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
+int u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
 
 /* set a complex value in asparse matrix */
-void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
+int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
@@ -253,6 +254,8 @@ static inline int ux_is_vector(const U_Matrix_X *m)
 {
     return m->rows == 1 || m->cols == 1;
 }
+
+int u_grow_for(U_Matrix *m, int64_t needed);
 
 /* O(1) */
 double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);

@@ -31,4 +31,6 @@ void *um_dup_array(const void *src, int64_t alloc_count,
 	int64_t copy_count, size_t elem_size
 );
 
+int64_t um_grow_capacity(int64_t cur, int64_t needed);
+
 #endif // UM_MEMORY_H_

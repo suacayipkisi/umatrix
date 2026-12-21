@@ -10,6 +10,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+int u_grow_for(U_Matrix *m, int64_t needed){
+	if(needed <= m->capacity) return 1;
+	const int64_t new_cap = um_grow_capacity(m->capacity, needed);
+	if(new_cap < 0){
+		UM_ASSERT_MSG_MEMORY(0, "int64_t overflow in growing array");
+		return 0;
+	}
+	return u_reserve(m, new_cap);
+}
+
 static int64_t coo_lower_bound_row(const U_Matrix *m, int32_t i){
     int64_t lo = 0, hi = m->nnz;          /* half-open range [lo, hi) */
     while (lo < hi) {
@@ -59,9 +69,18 @@ static double *search_index_csr(const U_Matrix *m, int32_t i, int32_t j){
 }
 
 static double *search_coo_csr_linear(const U_Matrix *m, int32_t i, int32_t j){
+	const int64_t step = (m->elem == ELE_CMPX ? 2 : 1);
+	if(m->storage == S_SPARSE_CSR){
+		for (int64_t index = 0; index < m->nnz; ++index){
+			if(m->row_ptr[index] == i && m->col_idx[index] == j){
+				return &m->data[index * step];
+			}
+		}
+		return NULL;
+	}
 	for (int64_t index = 0; index < m->nnz; ++index){
 		if(m->row_idx[index] == i && m->col_idx[index] == j){
-			return &m->data[index * (m->elem == ELE_CMPX ? 2 : 1)];
+			return &m->data[index * step];
 		}
 	}
 	return NULL;
@@ -284,7 +303,16 @@ int u_reserve(U_Matrix *m, int64_t new_capacity){
 		m->data = temp;
 		m->variation += 1;
 
-		if(m->storage != S_SPARSE_CSR || m->sorted == 0){
+		if(m->storage == S_SPARSE_CSR && m->sorted == 0){
+			int64_t *ptr_temp = um_realloc_array(
+				m->row_ptr, m->capacity, new_capacity, sizeof(*m->row_ptr)
+			);
+			if(!ptr_temp){
+				UM_ASSERT_MSG_MEMORY(0, "reserve realloc failed");
+				return 0;
+			}
+			m->row_ptr = ptr_temp;
+		} else if(m->storage != S_SPARSE_CSR){
 			int32_t *row_temp = um_realloc_array(
 				m->row_idx, m->capacity, new_capacity, sizeof(*m->row_idx)
 			);
@@ -430,6 +458,11 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 				sizeof(*m->row_ptr)
 			);
 			ok = (out->row_ptr != NULL);
+		} else if(m->storage == S_SPARSE_CSR){
+			out->row_ptr = um_dup_array(m->row_ptr, m->capacity, used,
+				sizeof(*m->row_ptr)
+			);
+			ok = (out->row_ptr != NULL);
 		} else {
 			out->row_idx = um_dup_array(m->row_idx, m->capacity, used,
 				sizeof(*m->row_idx)
@@ -457,13 +490,284 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 	return 1;
 }
 
-void u_set_val(U_Matrix *m, int32_t i, int32_t j,
+int u_set_val(U_Matrix *m, int32_t i, int32_t j,
     double val
-);
+){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if(m->variation < 1){
+		UM_ASSERT_MSG_LOGICAL(0, "variation < 1");
+		return 0;
+	}
+	if((i < 0) || (j < 0) || (i >= m->rows) || (j >= m->cols)){
+		UM_ASSERT_BOUNDS(0,
+			"indices are negative or bigger than matrix (%d,%d) in (%d, %d)",
+			i, j, m->rows, m->cols
+		);
+		return 0;
+	}
+	switch(m->storage){
+    case S_DENSE:
+    case S_VECTOR:{
+    		switch(m->elem){
+    		case ELE_REAL:
+    		case ELE_CMPX_SoA:{
+    			m->data[(int64_t)i * m->cols + j] = val;
+    			break;
+    		}
+    		case ELE_CMPX:{
+    			m->data[2 * ((int64_t)i * m->cols + j)] = val;
+    			break;
+    		}
+    		}
+    		break;
+    }
+    case S_SPARSE_COO:
+    case S_VEC_SPARSE_COO:{
+    		switch (m->elem) {
+        case ELE_REAL:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_idx[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = val;
+        		break;
+        }
+        case ELE_CMPX:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_idx[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[2 * index] = val;
+        		m->data_imag[2 * index + 1] = 0.0;
+        		break;
+        }
+        case ELE_CMPX_SoA:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_idx[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = val;
+        		m->data_imag[index] = 0.0;
+        		break;
+        }
+        }
+        break;
+    }
+    case S_SPARSE_CSR:{
+    		if(m->sorted == 1){
+    			UM_ASSERT_MSG_LOGICAL(0,
+    				"canot set_val for signed CSR matrix (sorted CSR)"
+    			);
+    			return 0;
+    		}
+    		switch (m->elem) {
+        case ELE_REAL:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_ptr[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = val;
+        		break;
+        }
+        case ELE_CMPX:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_ptr[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[2 * index] = val;
+        		m->data[2 * index + 1] = 0.0;
+        		break;
+        }
+        case ELE_CMPX_SoA:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_ptr[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = val;
+        		m->data_imag[index] = 0.0;
+        		break;
+        }
+        }
+        break;
+    		break;
+    }
+    }
+    return 1;
+}
 
-void u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
+int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
-);
+){
+	if(m == NULL){
+		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if(m->variation < 1){
+		UM_ASSERT_MSG_LOGICAL(0, "variation < 1");
+		return 0;
+	}
+	if((i < 0) || (j < 0) || (i >= m->rows) || (j >= m->cols)){
+		UM_ASSERT_BOUNDS(0,
+			"indices are negative or bigger than matrix (%d,%d) in (%d, %d)",
+			i, j, m->rows, m->cols
+		);
+		return 0;
+	}
+	switch(m->storage){
+    case S_DENSE:
+    case S_VECTOR:{
+    		switch(m->elem){
+    		case ELE_REAL:{
+    			UM_ASSERT_MSG_LOGICAL(0, 
+    				"cannot set cmpx val for a real element matrix, try converting"
+    			);
+    			return 0;
+    		}
+    		case ELE_CMPX_SoA:{
+    			m->data[(int64_t)i * m->cols + j] = real_val;
+    			m->data_imag[(int64_t)i * m->cols + j] = imag_val;
+    			break;
+    		}
+    		case ELE_CMPX:{
+    			m->data[2 * ((int64_t)i * m->cols + j)] = real_val;
+    			m->data[2 * ((int64_t)i * m->cols + j) + 1] = imag_val;
+    			break;
+    		}
+    		}
+    		break;
+    }
+    case S_SPARSE_COO:
+    case S_VEC_SPARSE_COO:{
+    		switch (m->elem) {
+        case ELE_REAL:{
+    			UM_ASSERT_MSG_LOGICAL(0, 
+    				"cannot set cmpx val for a real element matrix, try converting"
+    			);
+    			return 0;
+    		}
+        case ELE_CMPX:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_idx[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[2 * index] = real_val;
+        		m->data_imag[2 * index + 1] = imag_val;
+        		break;
+        }
+        case ELE_CMPX_SoA:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_idx[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = real_val;
+        		m->data_imag[index] = imag_val;
+        		break;
+        }
+        }
+        break;
+    }
+    case S_SPARSE_CSR:{
+    		if(m->sorted == 1){
+    			UM_ASSERT_MSG_LOGICAL(0,
+    				"canot set_val for signed CSR matrix (sorted CSR)"
+    			);
+    			return 0;
+    		}
+    		switch (m->elem) {
+        case ELE_REAL:{
+    			UM_ASSERT_MSG_LOGICAL(0, 
+    				"cannot set cmpx val for a real element matrix, try converting"
+    			);
+    			return 0;
+    		}
+        case ELE_CMPX:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_ptr[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[2 * index] = real_val;
+        		m->data[2 * index + 1] = imag_val;
+        		break;
+        }
+        case ELE_CMPX_SoA:{
+        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
+        			UM_ASSERT_MSG_MEMORY(0,
+        				"fail while growing array for set_val"
+        			);
+        			return 0;
+        		}
+        		int64_t index = (m->nnz)++;
+        		m->sorted = 0;
+        		m->row_ptr[index] = i;
+        		m->col_idx[index] = j;
+        		m->data[index] = real_val;
+        		m->data_imag[index] = imag_val;
+        		break;
+        }
+        }
+        break;
+    		break;
+    }
+    }
+    return 1;
+}
 
 
 
