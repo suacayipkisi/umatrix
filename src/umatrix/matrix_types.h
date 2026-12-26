@@ -201,6 +201,8 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
+int u_sort(U_Matrix *m);
+
 
 
 
