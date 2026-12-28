@@ -205,8 +205,13 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
+/* sorts COO and CSR matrices, returns 0 if failed or matrix is dense  */
 int u_sort(U_Matrix *m);
 
+/* unsorts CSR matrix (becomes like COO sorted but not signed as sorted)
+ * - COO matrix: just sorted sign changes to unsorted
+ * - returns 0 if failed ot matrix is dense
+ */
 int u_unsort(U_Matrix *m);
 
 
@@ -269,7 +274,12 @@ int u_grow_for(U_Matrix *m, int64_t needed);
 /* grows matrix 1.5x, safe for integer overflow */
 int u_grow(U_Matrix *m);
 
-/* O(1) */
+/* O(1) search
+ * - does not checks is given matrix indices are not out of bounds
+ * - assumes sended matrix pointer is not NULL
+ * does not checks because assumes user will not try to reach an index that
+ * out of bounds and sended matrix does not have problem
+ */
 double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);
 double *ux_at_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j);
 
@@ -327,6 +337,12 @@ static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf,
 
 
 
+/* In small types, being logically correct is up to the user:
+ * - Not sending a NULL matrix or container
+ * - being sure sended indices are not out of bounds
+ * - being sure matrix number in container does exists
+ * - being sure data pointer in matrices and containers is 
+ */
 typedef struct UX_Container{
     U_Matrix_X *matrices;
     double *data;
@@ -336,14 +352,20 @@ typedef struct UX_Container{
  * - if container is SoA, then all matrices are SoA
  */
 typedef struct UX_Container_Cmpx{
-    U_Matrix_X *matrices;
+    U_Matrix_X_Cmpx *matrices;
     double *data;
     double *data_imag;
 } UX_Container_Cmpx;
 
-double *uxc_at(UX_Container *cont, int32_t i, int32_t j);
-double *uxc_at_cmpx(UX_Container_Cmpx *cont, int32_t i, int32_t j);
+/* reaches values too fast, assumes givem matrix and container does not
+ * have any problem
+ */
+double *uxc_at(UX_Container *cont, int32_t matrix_num, int32_t i, int32_t j);
+double *uxc_at_cmpx(UX_Container_Cmpx *cont, int32_t matrix_num,
+    int32_t i, int32_t j
+);
 
+/* user nees to define first matrix in the container */
 int uxc_init(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_init_cmpx(
     UX_Container_Cmpx *cont, int32_t rows, int32_t cols, int is_SoA
