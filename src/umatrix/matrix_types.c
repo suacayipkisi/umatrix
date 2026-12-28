@@ -20,6 +20,17 @@ int u_grow_for(U_Matrix *m, int64_t needed){
 	return u_reserve(m, new_cap);
 }
 
+int u_grow(U_Matrix *m){
+	if(m->capacity > (int64_t)((double)INT64_MAX / 1.5)){
+		return 0;
+	}
+	if(0 == u_grow_for(m, (int64_t)((double)m->capacity * 1.5)){
+		return 0;
+	};
+	
+	return 1;
+}
+
 static int64_t coo_lower_bound_row(const U_Matrix *m, int32_t i){
     int64_t lo = 0, hi = m->nnz;          /* half-open range [lo, hi) */
     while (lo < hi) {
@@ -533,11 +544,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
     case S_VEC_SPARSE_COO:{
     		switch (m->elem) {
         case ELE_REAL:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -547,11 +561,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -562,11 +579,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX_SoA:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -588,11 +608,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
     		}
     		switch (m->elem) {
         case ELE_REAL:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -602,11 +625,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -617,11 +643,14 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX_SoA:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -690,11 +719,14 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     			return 0;
     		}
         case ELE_CMPX:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -705,11 +737,14 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX_SoA:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -737,11 +772,14 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     			return 0;
     		}
         case ELE_CMPX:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;
@@ -752,11 +790,14 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
         		break;
         }
         case ELE_CMPX_SoA:{
-        		if(m->capacity == m->nnz && 0 == u_grow_for(m, m->nnz + 1)){
-        			UM_ASSERT_MSG_MEMORY(0,
-        				"fail while growing array for set_val"
-        			);
-        			return 0;
+        		if(m->capacity == m->nnz && 0 == u_grow(m)){
+        			if(0 == u_grow_for(m, m->nnz + 1)){
+        				UM_ASSERT_MSG_MEMORY(0,
+		    				"fail while growing array for set_val"
+		    			);
+		    			return 0;
+        			}
+        			
         		}
         		int64_t index = (m->nnz)++;
         		m->sorted = 0;

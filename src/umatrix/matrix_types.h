@@ -196,7 +196,11 @@ int u_copy(const U_Matrix *m, U_Matrix *out);
 /* set a value in a sparse matrix */
 int u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
 
-/* set a complex value in asparse matrix */
+/* set a complex value in asparse matrix
+ * - overrides values in dense, adds values in sparse
+ * - breaks sorted COO matrix sorting, returns error value for sorted COO
+ * 
+ */
 int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
@@ -257,7 +261,11 @@ static inline int ux_is_vector(const U_Matrix_X *m)
     return m->rows == 1 || m->cols == 1;
 }
 
+/* grows matrix according to given sizes, safe for integer overflow */
 int u_grow_for(U_Matrix *m, int64_t needed);
+
+/* grows matrix 1.5x, safe for integer overflow */
+int u_grow(U_Matrix *m);
 
 /* O(1) */
 double *ux_at(U_Matrix_X *m, int32_t i, int32_t j);
