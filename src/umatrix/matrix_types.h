@@ -303,7 +303,6 @@ int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
 
 /* view over caller-owned memory (stack or heap)
  * - buf must hold rows * cols doubles and outlive the returned matrix
- * - ux_free_null does not release buf if stack, the caller does
  * - never pass into ux_free_null if datas in stack
  */
 static inline U_Matrix_X ux_wrap(double *buf, int32_t rows, int32_t cols){
@@ -312,7 +311,7 @@ static inline U_Matrix_X ux_wrap(double *buf, int32_t rows, int32_t cols){
 
 /* view over caller-owned memory (stack or heap)
  * - buf must hold rows * cols doubles and outlive the returned matrix
- * - ux_free_null does not release buf if stack, the caller does
+ * - if imag_buf is NULL, real_buf must hold 2 * rows * cols doubles
  * - never pass into ux_free_null if datas in stack
  */
 static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf, 
@@ -348,7 +347,7 @@ typedef struct UX_Container{
     double *data;
 } UX_Container;
 
-/* - SoA if data_imag is NULL
+/* - SoA if data_imag is not NULL
  * - if container is SoA, then all matrices are SoA
  */
 typedef struct UX_Container_Cmpx{

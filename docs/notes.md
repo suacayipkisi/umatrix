@@ -17,12 +17,11 @@ behind them.
     files.
   - `static inline` functions may live in headers: each translation unit gets
     its own private copy, so they never collide at link time.
-- **Makefile** finds every `.c` under `src/` and `examples/` recursively
-  (`find`), tracks header dependencies with `-MMD -MP`, and builds `debug`
-  (`-O0 -g3`, ASan + UBSan) or `release` (`-O2 -DNDEBUG`) via `MODE=`.
-  After deleting or moving a `.c` file, run `make clean`: make does not notice
-  removed sources and the stale `.o` stays in the archive.
-- **clangd does not read the Makefile.** Its flags come from
+- **CMakeLists.txt** finds every `.c` under `src/` and `examples/` recursively
+  and builds `Debug` (`-O0 -g3`, ASan + UBSan) or `Release` (`-O2 -DNDEBUG`)
+  via `CMAKE_BUILD_TYPE`. Added or removed `.c` files are noticed on the next
+  build (`CONFIGURE_DEPENDS`). Use one build directory per configuration.
+- **clangd does not read CMakeLists.txt.** Its flags come from
   `compile_flags.txt`, which must be kept in sync by hand.
 - **Include paths:** always `#include "umatrix/..."`. A quoted include looks
   next to the including file first, then in `-I` paths, then in system paths.
@@ -34,15 +33,16 @@ behind them.
 
 ## 2. Toolchain and C standard
 
-- Built and tested: Linux GCC. Windows: not built yet.
+- Built and tested: Linux GCC and Clang. Windows: MinGW-w64 GCC cross build,
+  run under Wine. MSVC: not built yet.
 - The code is written to compile with GCC, Clang and MSVC:
   - Complex values are plain `double` arrays (interleaved or SoA), not C99
     `_Complex`, which MSVC's C compiler does not support.
   - Thread-local storage has an `_MSC_VER` branch (`__declspec(thread)`).
   - Aligned allocation uses `_aligned_malloc` / `_aligned_free` on `_WIN32`.
   - `__attribute__` is guarded by `__GNUC__` / `__clang__`.
-- The Makefile is GNU-only (`find`, `mkdir -p`). On Windows, MSVC needs its
-  own build files.
+- CMake generates the build files on every platform (Makefiles, Ninja, Visual
+  Studio).
 - Standard: `-std=c17`. Warnings: `-Wall -Wextra -Wpedantic -Wshadow
   -Wconversion -Wstrict-prototypes`.
 
@@ -106,6 +106,11 @@ Details in `docs/error-handling.md`.
   layout matters far more than the type.
 - **Small matrices** (`U_Matrix_X`, `ux_*`) are a separate, lighter type with
   no storage/elem/variation fields.
+- **`ux_wrap` instead of a separate stack type.** `U_Matrix_X` only holds a
+  pointer, so the same type and functions work for stack and heap.
+- **No `owns_data` field.** The library does not track who owns `data`. Not
+  freeing a wrapped stack array is the job of the user. Rules are in
+  `docs/STRUCTURE.md`.
 
 ## 6. Index types
 
@@ -149,6 +154,16 @@ Never use `long` for sizes: it is 32-bit on Windows.
     crashes, so **every library buffer is released with `um_free`**.
   - There is no aligned `realloc`; `um_realloc_array(ptr, old, new, size)`
     allocates, copies and frees.
+  - `ux_wrap` arrays come from the user and may not be 64-byte aligned, so
+    `ux_*` functions must not assume it.
+- **Taking memory costs time.** For a 3x3 multiplication (`-O2`, one thread):
+  stack about 7 ns, `ux_init` + `ux_free_null` every time about 15 ns, one heap
+  array used again about 7 ns. Heap is not slow, taking memory every time is.
+- **Sparse arrays grow x1.5**, so adding a value is O(1) on average.
+- **CPU flags:** without `-march`, GCC uses only SSE2 on x86-64 (2 doubles in
+  one instruction). AVX2 has 4, AVX-512 has 8. `UM_NATIVE` and `UM_MARCH` open
+  them. They are off by default, because the program can crash on a CPU that
+  does not have them.
 - **Rounding up** to a multiple (general technique, no longer used by the
   allocator): `((n + a - 1) / a) * a`. The bit trick `(n + a - 1) & ~(a - 1)`
   gives the same result only when `a` is a power of two; the compiler emits

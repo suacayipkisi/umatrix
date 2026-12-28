@@ -26,3 +26,29 @@ Ufuk Deniz Konuk (nickname: suacayipkisi, government name: Abdurrahman Konuk)
 # Build
 
 GCC in linux, MSVC windows (not tried to build on windows yet)
+
+Needs CMake 3.21 or newer.
+
+```
+cmake -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
+```
+
+For Visual Studio (MSVC):
+
+```
+cmake -B build/msvc
+cmake --build build/msvc --config Release
+```
+
+- `-DCMAKE_BUILD_TYPE=Debug`: debug build, default (ASan + UBSan if supported)
+- `-DUM_NATIVE=ON`: tune for the CPU of this machine, do not distribute it
+- `-DUM_MARCH=x86-64-v3`: target a CPU architecture (`AVX2` for MSVC)
+- `-DUM_BUILD_EXAMPLES=OFF`: build only the library
+
+To use it in another CMake project:
+
+```cmake
+add_subdirectory(umatrix)
+target_link_libraries(my_app PRIVATE umatrix::umatrix)
+```

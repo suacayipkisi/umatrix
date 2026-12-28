@@ -40,6 +40,12 @@ Example:
 | `UM_ERR_OOM`           | `"out of memory"`        | A memory allocation (`malloc`, `calloc`, `realloc`) failed.                  | `UM_ASSERT_MSG_MEMORY`         |
 | `UM_ERR_MATH`          | `"math error"`           | Numerical problem: division by zero, NaN/Inf result, invalid domain.         | `UM_ASSERT_MATH`               |
 | `UM_ERR_LOGICAL`       | `"logical error"`        | Wrong API usage or a broken internal invariant (e.g. unsupported matrix type). | `UM_ASSERT_MSG_LOGICAL`, `UM_ASSERT` |
+| `UM_ERR_INIT`          | `"init_function error"`  | `u_init` failed inside another function (`u_zeros` for sparse).              | `UM_CHECK` directly            |
+| `UM_ERR_RESERVE`       | `"reserve_function error"` | Reserve failed inside another function.                                    | Reserved, not raised yet       |
+| `UM_ERR_FREENULL`      | `"freenull_function error"` | `u_free_null` failed inside another function (`u_zeros` for sparse).      | `UM_CHECK` directly            |
+| `UM_ERR_REUSABLE`      | `"reusable_function error"` | `u_set_reusable` failed inside another function.                          | Reserved, not raised yet       |
+| `UM_ERR_COPY`          | `"copy_function error"`  | Copy failed inside another function.                                         | Reserved, not raised yet       |
+| `UM_ERR_SET_VAL`       | `"set_val_function error"` | `set_val` failed inside another function.                                  | Reserved, not raised yet       |
 
 Any value outside the enum makes `um_strerror()` return `"unknown error"`.
 
@@ -91,6 +97,9 @@ Passing a value outside the enum falls back to `UM_ERROR_MODE_ABORT`.
 > `SILENT` mode. For `void` functions or unguarded paths, execution continues
 > after the check, so check the function's return value (or use `ABORT` mode
 > during development).
+
+Small type accessors (`ux_at`, `ux_at_cmpx`, `uxc_at`, `uxc_at_cmpx`) do not
+check or report anything.
 
 ## Custom error handler
 
