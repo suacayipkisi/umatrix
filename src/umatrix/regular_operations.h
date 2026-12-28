@@ -31,8 +31,6 @@ void u_give_order(U_Matrix *m);
  */
 void u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
 
-
-
 /* 
  * BASIC MATRIX OPERATIONS
  */

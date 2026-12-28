@@ -207,7 +207,7 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
 
 int u_sort(U_Matrix *m);
 
-
+int u_unsort(U_Matrix *m);
 
 
 
@@ -288,5 +288,27 @@ int ux_set_val(U_Matrix_X *m, int32_t i, int32_t j, double val);
 int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
+
+/* view over caller-owned memory (stack or heap)
+ * - buf must hold rows * cols doubles and outlive the returned matrix
+ * - ux_free_null does not release buf if stack, the caller does
+ * - never pass into ux_free_null if datas in stack
+ */
+static inline U_Matrix_X ux_wrap(double *buf, int32_t rows, int32_t cols){
+    return (U_Matrix_X){ .rows = rows, .cols = cols, .data = buf };
+}
+
+/* view over caller-owned memory (stack or heap)
+ * - buf must hold rows * cols doubles and outlive the returned matrix
+ * - ux_free_null does not release buf if stack, the caller does
+ * - never pass into ux_free_null if datas in stack
+ */
+static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf, 
+    int32_t rows, int32_t cols
+){
+    return (U_Matrix_X_Cmpx){ .rows = rows, .cols = cols,
+        .data = real_buf, .data_imag = imag_buf 
+    };
+}
 
 #endif // MATRIX_TYPES_H_

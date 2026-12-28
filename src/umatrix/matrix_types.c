@@ -24,7 +24,7 @@ int u_grow(U_Matrix *m){
 	if(m->capacity > (int64_t)((double)INT64_MAX / 1.5)){
 		return 0;
 	}
-	if(0 == u_grow_for(m, (int64_t)((double)m->capacity * 1.5)){
+	if(0 == u_grow_for(m, (int64_t)((double)m->capacity * 1.5))){
 		return 0;
 	};
 	
@@ -814,6 +814,10 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     m->variation += 1;
     return 1;
 }
+
+int u_sort(U_Matrix *m);
+
+int u_unsort(U_Matrix *m);
 
 
 

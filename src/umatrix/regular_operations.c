@@ -312,8 +312,6 @@ void u_transpose(U_Matrix *T, const U_Matrix a);
 
 void u_convert_to_cmpx(U_Matrix *m);
 
-void u_give_order(U_Matrix *m);
-
 void u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
 
 void u_add(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
@@ -323,7 +321,6 @@ void u_sub(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 void u_scale(U_Matrix *b, const U_Matrix *a, double k);
 
 void u_scale_cmpx(U_Matrix *b, const U_Matrix *a, double k_real, double k_imag);
-
 
 void u_mult(U_Matrix *c, const U_Matrix *a, const U_Matrix *b);
 
