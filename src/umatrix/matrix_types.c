@@ -1072,23 +1072,255 @@ double *uxc_at_cmpx(UX_Container_Cmpx *cont, int32_t matrix_num,
 }
 
 int uxc_init(UX_Container *cont, int32_t rows, int32_t cols){
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	U_Matrix_X *temp_matr = um_alloc_array(1, sizeof(U_Matrix_X));
+	if(temp_matr == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "error while allocating container matrices");
+		return 0;
+	}
+	cont->matrices = temp_matr;
 	
+	double *data_temp = um_alloc_array((rows  *cols), sizeof(double));
+	if(data_temp == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "error while allocating container data");
+		return 0;
+	}
+	temp_matr[0].data = data_temp;
+	
+	return 1;
 }
 
 int uxc_init_cmpx(
     UX_Container_Cmpx *cont, int32_t rows, int32_t cols, int is_SoA
-);
+){
+	if(is_SoA != 0 && is_SoA != 1){
+		UM_ASSERT_MSG_LOGICAL(0, 
+			"is_SoA must be 0 or 1"
+		);
+		return 0;
+	}
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	U_Matrix_X_Cmpx *temp_matr = um_alloc_array(1, sizeof(U_Matrix_X));
+	if(temp_matr == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "error while allocating container matrices");
+		return 0;
+	}
+	cont->matrices = temp_matr;
+	
+	const int64_t size = rows * cols * (is_SoA == 1 ? 1 : 2);
+	double *data_temp = um_alloc_array(size, sizeof(double));
+	if(data_temp == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "error while allocating container data");
+		return 0;
+	}
+	cont->matrices[0].data = data_temp;
+	
+	if(is_SoA == 0){
+		cont->data_imag = NULL;
+	}
+	if(is_SoA == 1){
+		double *temp_imag = um_alloc_array(size, sizeof(double));
+		if(temp_imag == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "error while allocating container data");
+			return 0;
+		}
+		cont->matrices[0].data_imag = temp_imag;
+	}
+	
+	return 1;
+}
 
-int uxc_free_null(UX_Container *cont);
-int uxc_free_null_cmpx(UX_Container_Cmpx *cont);
+int uxc_free_null(UX_Container *cont){
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	free(cont->matrices);
+	free(cont->data);
+	free(cont);
+	return 1;
+}
 
-int uxc_copy(const UX_Container *cont, UX_Container *out);
-int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out);
+int uxc_free_null_cmpx(UX_Container_Cmpx *cont){
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	free(cont->matrices);
+	free(cont->data);
+	free(cont->data_imag);
+	free(cont);
+	return 1;
+}
 
-int uxc_set_val(UX_Container *m, int32_t i, int32_t j, double val);
-int uxc_set_val_cmpx(UX_Container_Cmpx *m, int32_t i, int32_t j,
+int uxc_copy(const UX_Container *cont, UX_Container *out){
+	if(cont == NULL || out == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(out);
+		return 0;
+	}
+	if(cont->data == NULL || cont->matrices == NULL){
+		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(cont->matrices);
+		return 0;
+	}
+	
+	out->matrices = NULL;
+	out->data = NULL;
+	out->matrix_num = cont->matrix_num;
+	
+	out->matrices = um_dup_array(
+		cont->matrices, cont->matrix_num, cont->matrix_num, sizeof(U_Matrix)
+	);
+	
+	int32_t size = 0;
+	for(int32_t i = 0; i < cont->matrix_num; ++i){
+		size += cont->matrices[i].rows * cont->matrices[i].cols;
+	}
+	out->data = um_dup_array(cont->data, size, size, sizeof(double));
+	if(out->data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
+		uxc_free_null(out);
+		return 0;
+	}
+	
+	return 1;
+}
+
+int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out){
+	if(cont == NULL || out == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(out);
+		return 0;
+	}
+	if(cont->data == NULL || cont->data_imag == NULL || cont->matrices == NULL){
+		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(cont->data_imag);
+		UM_ASSERT_NOT_NULL(cont->matrices);
+		return 0;
+	}
+	
+	out->matrices = NULL;
+	out->data = NULL;
+	out->data_imag = NULL;
+	out->matrix_num = cont->matrix_num;
+	
+	out->matrices = um_dup_array(
+		cont->matrices, cont->matrix_num, cont->matrix_num, sizeof(U_Matrix)
+	);
+	
+	int32_t size = 0;
+	for(int32_t i = 0; i < cont->matrix_num; ++i){
+		size += cont->matrices[i].rows * cont->matrices[i].cols;
+	}
+	if(cont->data_imag == NULL){
+		size *= 2;
+	}
+	out->data = um_dup_array(cont->data, size, size, sizeof(double));
+	if(out->data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
+		uxc_free_null_cmpx(out);
+		return 0;
+	}
+	if(cont->data_imag != NULL){
+		out->data_imag = um_dup_array(
+			cont->data_imag, size, size, sizeof(double)
+		);
+		if(out->data_imag == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
+			uxc_free_null_cmpx(out);
+			return 0;
+		}
+	}
+	
+	return 1;
+}
+
+int uxc_set_val(UX_Container *cont, int matrix, int32_t i, int32_t j,
+	double val
+){
+	if(cont == NULL || cont->data == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(cont->data);
+		return 0;
+	}
+	if(matrix < 0){
+		UM_ASSERT_MSG_LOGICAL(0, "container matrix num cannot be negative");
+		return 0;
+	}
+	if(i < 0 || j < 0){
+		UM_ASSERT_BOUNDS(0, "matrix index cannot be negative");
+		return 0;
+	}
+	if(matrix > (cont->matrix_num - 1)){
+		UM_ASSERT_MSG_LOGICAL(0, "container does not have that much matrix");
+		return 0;
+	}
+	if(i >= cont->matrices[matrix].rows || j >= cont->matrices[matrix].cols){
+		UM_ASSERT_BOUNDS(0, "given indice out of bounds of matrix");
+		return 0;
+	}
+	cont->matrices[matrix].data[i * cont->matrices[matrix].rows + j] = val;
+	return 1;
+}
+
+int uxc_set_val_cmpx(UX_Container_Cmpx *cont, int matrix, int32_t i, int32_t j,
     double real_val, double imag_val
-);
+){
+	if(cont == NULL || cont->data == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(cont->data);
+		return 0;
+	}
+	if(matrix < 0){
+		UM_ASSERT_MSG_LOGICAL(0, "container matrix num cannot be negative");
+		return 0;
+	}
+	if(i < 0 || j < 0){
+		UM_ASSERT_BOUNDS(0, "matrix index cannot be negative");
+		return 0;
+	}
+	if(matrix > (cont->matrix_num - 1)){
+		UM_ASSERT_MSG_LOGICAL(0, "container does not have that much matrix");
+		return 0;
+	}
+	if(i >= cont->matrices[matrix].rows || j >= cont->matrices[matrix].cols){
+		UM_ASSERT_BOUNDS(0, "given indice out of bounds of matrix");
+		return 0;
+	}
+	int64_t index = (i * cont->matrices[matrix].rows + j) 
+						* (cont->data_imag == NULL ? 2 : 1);
+	
+	cont->matrices[matrix].data[index] = real_val;
+	
+	if(cont->data_imag == NULL){
+		cont->matrices[matrix].data[index + 1] = real_val;
+	} else {
+		cont->matrices[matrix].data_imag[index] = imag_val;
+	}
+	
+	return 1;
+}
 
 int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols);
+
+int uxc_setCont_n_sameSize_matrix(
+    UX_Container *cont, int n, int32_t rows, int32_t cols
+);
+int uxc_setCont_n_sameSize_matrix_cmpx(
+    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+);
+
+int uxc_add_n_sameSize_matrix(
+    UX_Container *cont, int n, int32_t rows, int32_t cols
+);
+int uxc_add_n_sameSize_matrix_cmpx(
+    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+);

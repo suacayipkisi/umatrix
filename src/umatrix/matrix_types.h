@@ -349,6 +349,7 @@ static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf,
 typedef struct UX_Container{
     U_Matrix_X *matrices;
     double *data;
+    int32_t matrix_num;
 } UX_Container;
 
 /* - SoA if data_imag is not NULL
@@ -358,6 +359,7 @@ typedef struct UX_Container_Cmpx{
     U_Matrix_X_Cmpx *matrices;
     double *data;
     double *data_imag;
+    int32_t matrix_num;
 } UX_Container_Cmpx;
 
 /* reaches values too fast, assumes givem matrix and container does not
@@ -368,7 +370,9 @@ double *uxc_at_cmpx(UX_Container_Cmpx *cont, int32_t matrix_num,
     int32_t i, int32_t j
 );
 
-/* user nees to define first matrix in the container */
+/* user nees to define first matrix in the container
+ * just define 1x1 matrix if you don't know size of matrices yet
+ */
 int uxc_init(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_init_cmpx(
     UX_Container_Cmpx *cont, int32_t rows, int32_t cols, int is_SoA
@@ -380,12 +384,28 @@ int uxc_free_null_cmpx(UX_Container_Cmpx *cont);
 int uxc_copy(const UX_Container *cont, UX_Container *out);
 int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out);
 
-int uxc_set_val(UX_Container *m, int32_t i, int32_t j, double val);
-int uxc_set_val_cmpx(UX_Container_Cmpx *m, int32_t i, int32_t j,
+int uxc_set_val(UX_Container *cont, int matrix, int32_t i, int32_t j,
+    double val
+);
+int uxc_set_val_cmpx(UX_Container_Cmpx *cont, int matrix, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
 int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols);
+
+int uxc_setCont_n_sameSize_matrix(
+    UX_Container *cont, int n, int32_t rows, int32_t cols
+);
+int uxc_setCont_n_sameSize_matrix_cmpx(
+    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+);
+
+int uxc_add_n_sameSize_matrix(
+    UX_Container *cont, int n, int32_t rows, int32_t cols
+);
+int uxc_add_n_sameSize_matrix_cmpx(
+    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+);
 
 #endif // MATRIX_TYPES_H_
