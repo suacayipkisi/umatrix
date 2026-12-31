@@ -234,12 +234,14 @@ int u_unsort(U_Matrix *m);
  * 
  * Small types are exist for making calculations with small matrix and vectors
  * regular U_Matrix type is exist for something like FEM(finite element method)
- * which is requires huge matrices for making calculations.
+ * global stiffness matrix which is requires huge matrices for making
+ * calculations.
  *
  * If our matrices are not that big, we do not need to use this overengineered
  * method
  * Instead we may need smaller but too many matrices in some circumstances. 
  * Then we need to define methods for these small matrices and vectors too.
+ * 
  */
 
 typedef struct U_Matrix_X{
@@ -335,21 +337,24 @@ static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf,
 /* ========================================================================== */
 /* ========================================================================== */
 
-
-
-
-
-
 /* In small types, being logically correct is up to the user:
  * - Not sending a NULL matrix or container
  * - being sure sended indices are not out of bounds
  * - being sure matrix number in container does exists
- * - being sure data pointer in matrices and containers is 
+ * - being sure data pointer in matrices and containers is
+ *
+ * For example element stiffness matrices in FEM, those matrices all small like
+ * 6x6 or 12x12. in this case we can put bunch of matrices in a container.
+ * User may change properties of some elements and this changes only those
+ * elements small matrices. Also user may wants to save matrices into disc to
+ * use in other calculations later. In this case a container that contains small
+ * matrices is a solution.
  */
 typedef struct UX_Container{
     U_Matrix_X *matrices;
     double *data;
-    int32_t matrix_num;
+    int64_t matrix_num; /* numbers of matrix in container */
+    int64_t total_data_num;
 } UX_Container;
 
 /* - SoA if data_imag is not NULL
@@ -359,40 +364,74 @@ typedef struct UX_Container_Cmpx{
     U_Matrix_X_Cmpx *matrices;
     double *data;
     double *data_imag;
-    int32_t matrix_num;
+    int64_t matrix_num; /* numbers of matrix in container */
+    int64_t total_data_num;
 } UX_Container_Cmpx;
+
+typedef enum Cont_Kind{
+    CONT_KIND_REAL,
+    CONT_KIND_CMPX,
+    CONT_KIND_ERR,
+} Cont_Kind;
+
+typedef struct UXC_Tagged{
+    Cont_Kind kind;
+    union{
+        UX_Container real;
+        UX_Container_Cmpx complex;
+        int err;
+    } Container;
+} UX_Cont_Tagged;
+
+static inline UX_Cont_Tagged uxc_cont_err(int err_code) {
+    return (UX_Cont_Tagged){ .kind = CONT_KIND_ERR, .Container.err = err_code };
+}
 
 /* reaches values too fast, assumes givem matrix and container does not
  * have any problem
  */
-double *uxc_at(UX_Container *cont, int32_t matrix_num, int32_t i, int32_t j);
-double *uxc_at_cmpx(UX_Container_Cmpx *cont, int32_t matrix_num,
+double *uxc_at(UX_Container cont, int32_t matrix_num, int32_t i, int32_t j);
+double *uxc_at_cmpx(UX_Container_Cmpx cont, int32_t matrix_num,
     int32_t i, int32_t j
 );
 
 /* user nees to define first matrix in the container
  * just define 1x1 matrix if you don't know size of matrices yet
  */
-int uxc_init(UX_Container *cont, int32_t rows, int32_t cols);
-int uxc_init_cmpx(
-    UX_Container_Cmpx *cont, int32_t rows, int32_t cols, int is_SoA
-);
+UX_Cont_Tagged uxc_init(int32_t rows, int32_t cols);
+UX_Cont_Tagged uxc_init_cmpx(int32_t rows, int32_t cols, int is_SoA);
 
+/* releases matrices and container */
 int uxc_free_null(UX_Container *cont);
 int uxc_free_null_cmpx(UX_Container_Cmpx *cont);
 
+/* copies a container into another container
+ * has a loopo that assigns new data poiinters into new container matrices
+ */
 int uxc_copy(const UX_Container *cont, UX_Container *out);
 int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out);
 
-int uxc_set_val(UX_Container *cont, int matrix, int32_t i, int32_t j,
+/* sets given value into given matrix in given continer */
+int uxc_set_val(UX_Container cont, int matrix, int32_t i, int32_t j,
     double val
 );
-int uxc_set_val_cmpx(UX_Container_Cmpx *cont, int matrix, int32_t i, int32_t j,
+int uxc_set_val_cmpx(UX_Container_Cmpx cont, int matrix, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
+/* sets a matrix into given container
+ * reassigns matrix data pointers becuse of reallocation changes them
+ * do not use in a loop, instead use 
+ */
 int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols);
+
+int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m,
+    int32_t rows, int32_t cols
+);
+int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m,
+    int32_t rows, int32_t cols
+);
 
 int uxc_setCont_n_sameSize_matrix(
     UX_Container *cont, int n, int32_t rows, int32_t cols
@@ -407,5 +446,7 @@ int uxc_add_n_sameSize_matrix(
 int uxc_add_n_sameSize_matrix_cmpx(
     UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
 );
+
+UX_Cont_Tagged uxc_combine_containers(UX_Cont_Tagged *a, UX_Cont_Tagged *b);
 
 #endif // MATRIX_TYPES_H_
