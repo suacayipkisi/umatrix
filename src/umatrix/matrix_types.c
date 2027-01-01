@@ -1487,6 +1487,9 @@ int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m,
     int32_t rows, int32_t cols
 );
 
+int uxc_remove_matrix(UX_Container *cont, U_Matrix_X *m);
+int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m);
+
 int uxc_setCont_n_sameSize_matrix(
     UX_Container *cont, int n, int32_t rows, int32_t cols
 );
@@ -1500,3 +1503,12 @@ int uxc_add_n_sameSize_matrix(
 int uxc_add_n_sameSize_matrix_cmpx(
     UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
 );
+
+int uxc_combine_containers(UX_Container *a, UX_Container *b,
+    UX_Container *comb
+);
+int uxc_combine_containers_cmpx(UX_Container_Cmpx *a, UX_Container_Cmpx *b,
+    UX_Container_Cmpx *comb
+);
+
+int uxc_convert_to_cmpx(UX_Container *a, UX_Container_Cmpx *b, int isSoA);

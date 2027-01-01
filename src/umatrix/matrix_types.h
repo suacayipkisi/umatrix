@@ -413,6 +413,7 @@ int uxc_set_val_cmpx(UX_Container_Cmpx cont, int matrix, int32_t i, int32_t j,
 int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols);
 
+/* adds only one ixj matrix into end of the container */
 int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m,
     int32_t rows, int32_t cols
 );
@@ -420,6 +421,21 @@ int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m,
     int32_t rows, int32_t cols
 );
 
+/* removes only one ixj matrix from end of the container
+ * 
+ * - gives no change to define what is the ixj sizes becuse container is a
+ * LIFO(last in first out) data structure (not forces but library expects user
+ * to use like that). Because of that, it gives a chance to copy removed
+ * matrix into a given pointer by user
+ *
+ * decreasing size of an array in heap does not guarantees memory addresses of
+ * array members does not change, so it also reassigns the data addresses for
+ * every matrix
+ */
+int uxc_remove_matrix(UX_Container *cont, U_Matrix_X *m);
+int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m);
+
+/* seta a container that includes n piece of ixj matrix */
 int uxc_setCont_n_sameSize_matrix(
     UX_Container *cont, int n, int32_t rows, int32_t cols
 );
@@ -427,6 +443,7 @@ int uxc_setCont_n_sameSize_matrix_cmpx(
     UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
 );
 
+/* adds n piece of ixj matrix into cont */
 int uxc_add_n_sameSize_matrix(
     UX_Container *cont, int n, int32_t rows, int32_t cols
 );
@@ -434,7 +451,17 @@ int uxc_add_n_sameSize_matrix_cmpx(
     UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
 );
 
-int uxc_combine_containers(UX_Container *a, UX_Container *b);
-int uxc_combine_containers_cmpx(UX_Container_Cmpx *a, UX_Container_Cmpx *b);
+/* copies a into comb and adds b
+ * use uxc_convert_to_cmpx for real cont if you need to combine real and cmpx
+ */
+int uxc_combine_containers(UX_Container *a, UX_Container *b,
+    UX_Container *comb
+);
+int uxc_combine_containers_cmpx(UX_Container_Cmpx *a, UX_Container_Cmpx *b,
+    UX_Container_Cmpx *comb
+);
+
+/* converts a real container to complex container */
+int uxc_convert_to_cmpx(UX_Container *a, UX_Container_Cmpx *b, int isSoA);
 
 #endif // MATRIX_TYPES_H_
