@@ -341,7 +341,7 @@ static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf,
  * - Not sending a NULL matrix or container
  * - being sure sended indices are not out of bounds
  * - being sure matrix number in container does exists
- * - being sure data pointer in matrices and containers is
+ * - being sure data pointer in matrices and containers is not NULL
  *
  * For example element stiffness matrices in FEM, those matrices all small like
  * 6x6 or 12x12. in this case we can put bunch of matrices in a container.
@@ -368,24 +368,7 @@ typedef struct UX_Container_Cmpx{
     int64_t total_data_num;
 } UX_Container_Cmpx;
 
-typedef enum Cont_Kind{
-    CONT_KIND_REAL,
-    CONT_KIND_CMPX,
-    CONT_KIND_ERR,
-} Cont_Kind;
 
-typedef struct UXC_Tagged{
-    Cont_Kind kind;
-    union{
-        UX_Container real;
-        UX_Container_Cmpx complex;
-        int err;
-    } Container;
-} UX_Cont_Tagged;
-
-static inline UX_Cont_Tagged uxc_cont_err(int err_code) {
-    return (UX_Cont_Tagged){ .kind = CONT_KIND_ERR, .Container.err = err_code };
-}
 
 /* reaches values too fast, assumes givem matrix and container does not
  * have any problem
@@ -398,10 +381,14 @@ double *uxc_at_cmpx(UX_Container_Cmpx cont, int32_t matrix_num,
 /* user nees to define first matrix in the container
  * just define 1x1 matrix if you don't know size of matrices yet
  */
-UX_Cont_Tagged uxc_init(int32_t rows, int32_t cols);
-UX_Cont_Tagged uxc_init_cmpx(int32_t rows, int32_t cols, int is_SoA);
+int uxc_init(UX_Container *cont, int32_t rows, int32_t cols);
+int uxc_init_cmpx(
+    UX_Container_Cmpx *cont, int32_t rows, int32_t cols, int is_SoA
+);
 
-/* releases matrices and container */
+/* releases matrices and container
+ * - container struct itself is not freed, only set to zero
+ */
 int uxc_free_null(UX_Container *cont);
 int uxc_free_null_cmpx(UX_Container_Cmpx *cont);
 
@@ -447,6 +434,7 @@ int uxc_add_n_sameSize_matrix_cmpx(
     UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
 );
 
-UX_Cont_Tagged uxc_combine_containers(UX_Cont_Tagged *a, UX_Cont_Tagged *b);
+int uxc_combine_containers(UX_Container *a, UX_Container *b);
+int uxc_combine_containers_cmpx(UX_Container_Cmpx *a, UX_Container_Cmpx *b);
 
 #endif // MATRIX_TYPES_H_
