@@ -48,7 +48,10 @@ void *um_realloc_array(void *ptr, int64_t old_count, int64_t new_count,
 void *um_dup_array(const void *src, int64_t alloc_count,
 	int64_t copy_count, size_t elem_size
 ){
-	void *dst = um_alloc_array(alloc_count, elem_size);
+	void *dst = NULL;
+	if(alloc_count != 0){
+		dst = um_alloc_array(alloc_count, elem_size);
+	}
 	if(dst != NULL && copy_count > 0){
 		memcpy(dst, src, (size_t)copy_count * elem_size);
 	}
