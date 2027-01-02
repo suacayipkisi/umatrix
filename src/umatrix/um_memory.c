@@ -45,32 +45,21 @@ void *um_realloc_array(void *ptr, int64_t old_count, int64_t new_count,
 	return dst;
 }
 
-TAGGED_RETURN_DUP_ARR um_dup_array(const void *src, int64_t alloc_count, void *aim,
-	int64_t copy_count, size_t elem_size
+void *um_dup_array(const void *src, int64_t alloc_count,
+	void *aim, int64_t copy_count, size_t elem_size
 ){
-	void *dst = NULL;
-	if(aim == NULL){
-		dst = um_alloc_array(alloc_count, elem_size);
+	if(copy_count < 0 || (copy_count > 0 && src == NULL)
+		|| elem_size == 0 || (uint64_t)copy_count > SIZE_MAX / elem_size
+		|| (aim == NULL && copy_count > alloc_count)
+	){
+		return NULL;
 	}
-	else if((aim == NULL ? dst : aim) != NULL && copy_count > 0){
-		memcpy((aim == NULL ? dst : aim), src, (size_t)copy_count * elem_size);
+	void *dst = aim ? aim : um_alloc_array(alloc_count, elem_size);
+	if(dst == NULL) return NULL;
+	if(copy_count > 0){
+		memcpy(dst, src, (size_t)copy_count * elem_size);
 	}
-	if(aim == NULL && dst == NULL){
-		return (TAGGED_RETURN_DUP_ARR){
-			.kind = RETURN_DUP_ARR_ERR,
-			.values.err = 0
-		};
-	}
-	if(aim != NULL){
-		return (TAGGED_RETURN_DUP_ARR){
-			.kind = RETURN_DUP_ARR_NULL,
-			.values.arrptr = NULL
-		};
-	}
-	return (TAGGED_RETURN_DUP_ARR){
-		.kind = RETURN_DUP_ARR_PTR,
-		.values.arrptr = dst
-	};
+	return dst;
 }
 
 int64_t um_grow_capacity(int64_t current, int64_t needed){
