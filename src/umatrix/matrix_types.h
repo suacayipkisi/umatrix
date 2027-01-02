@@ -205,6 +205,14 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
+int u_convert_to_cmpx(U_Matrix *m, int isSoA);
+
+/* convert a matrix's type. 
+ * Some converting options are not available
+ * (like converting a complex matrix to a real matrix) 
+ */
+int u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
+
 /* sorts COO and CSR matrices, returns 0 if failed or matrix is dense  */
 int u_sort(U_Matrix *m);
 
@@ -325,6 +333,8 @@ static inline U_Matrix_X_Cmpx ux_wrap_cmpx(double *real_buf, double *imag_buf,
         .data = real_buf, .data_imag = imag_buf 
     };
 }
+
+int ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *m_cmpx, int isSoA);
 
 
 

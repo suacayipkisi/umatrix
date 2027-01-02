@@ -822,6 +822,10 @@ int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     return 1;
 }
 
+int u_convert_to_cmpx(U_Matrix *m, int isSoA);
+
+int u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
+
 int u_sort(U_Matrix *m);
 
 int u_unsort(U_Matrix *m);
@@ -1053,6 +1057,8 @@ int ux_set_val_cmpx(U_Matrix_X_Cmpx *m, int32_t i, int32_t j,
 	m->data_imag[(int64_t)i * m->cols + j] = imag_val;
 	return 1;
 }
+
+int ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *m_cmpx, int isSoA);
 
 
 

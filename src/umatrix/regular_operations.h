@@ -20,18 +20,6 @@ int u_identity(U_Matrix *m);
 /* transpose the matrix */
 int u_transpose(U_Matrix *T, const U_Matrix a);
 
-/* convert a real matrix to the complex matrix */
-int u_convert_to_cmpx(U_Matrix *m);
-
-/* give order to a sparse matrix (COO or CSR) */
-int u_give_order(U_Matrix *m);
-
-/* convert a matrix's type. 
- * Some converting options are not available
- * (like converting a complex matrix to a real matrix) 
- */
-int u_convert_matrix_type(U_Matrix *m, U_Storage store_new, U_Elem ele_new);
-
 /* 
  * BASIC MATRIX OPERATIONS
  */
@@ -80,9 +68,6 @@ int ux_identity_cmpx(U_Matrix_X_Cmpx *m);
 /* transpose the matrix */
 int ux_transpose(U_Matrix_X *T, const U_Matrix_X a);
 int ux_transpose_cmpx(U_Matrix_X_Cmpx *T, const U_Matrix_X_Cmpx a);
-
-/* convert a real matrix to the complex matrix */
-int ux_convert_to_cmpx(const U_Matrix_X *m, U_Matrix_X_Cmpx *cmpx);
 
 /* 
  * BASIC MATRIX OPERATIONS
@@ -134,9 +119,6 @@ int uxc_identity_cmpx(UX_Container_Cmpx *cont, int32_t m);
 /* transpose the matrix */
 int uxc_transpose(UX_Container *cont, int32_t a, int32_t T);
 int uxc_transpose_cmpx(UX_Container_Cmpx *cont, int32_t a, int32_t T);
-
-/* convert a real matrix to the complex matrix */
-int uxc_convert_to_cmpx(UX_Container_Cmpx, int32_t m, int32_t cmpx);
 
 /* 
  * BASIC MATRIX OPERATIONS
