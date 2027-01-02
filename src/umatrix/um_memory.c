@@ -45,17 +45,32 @@ void *um_realloc_array(void *ptr, int64_t old_count, int64_t new_count,
 	return dst;
 }
 
-void *um_dup_array(const void *src, int64_t alloc_count,
+TAGGED_RETURN_DUP_ARR um_dup_array(const void *src, int64_t alloc_count, void *aim,
 	int64_t copy_count, size_t elem_size
 ){
 	void *dst = NULL;
-	if(alloc_count != 0){
+	if(aim == NULL){
 		dst = um_alloc_array(alloc_count, elem_size);
 	}
-	if(dst != NULL && copy_count > 0){
-		memcpy(dst, src, (size_t)copy_count * elem_size);
+	else if((aim == NULL ? dst : aim) != NULL && copy_count > 0){
+		memcpy((aim == NULL ? dst : aim), src, (size_t)copy_count * elem_size);
 	}
-	return dst;
+	if(aim == NULL && dst == NULL){
+		return (TAGGED_RETURN_DUP_ARR){
+			.kind = RETURN_DUP_ARR_ERR,
+			.values.err = 0
+		};
+	}
+	if(aim != NULL){
+		return (TAGGED_RETURN_DUP_ARR){
+			.kind = RETURN_DUP_ARR_NULL,
+			.values.arrptr = NULL
+		};
+	}
+	return (TAGGED_RETURN_DUP_ARR){
+		.kind = RETURN_DUP_ARR_PTR,
+		.values.arrptr = dst
+	};
 }
 
 int64_t um_grow_capacity(int64_t current, int64_t needed){
