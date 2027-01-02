@@ -383,8 +383,8 @@ typedef struct UX_Container_Cmpx{
 /* reaches values too fast, assumes givem matrix and container does not
  * have any problem
  */
-double *uxc_at(UX_Container cont, int32_t matrix_num, int32_t i, int32_t j);
-double *uxc_at_cmpx(UX_Container_Cmpx cont, int32_t matrix_num,
+double *uxc_at(UX_Container cont, int64_t matrix_num, int32_t i, int32_t j);
+double *uxc_at_cmpx(UX_Container_Cmpx cont, int64_t matrix_num, 
     int32_t i, int32_t j
 );
 
@@ -408,11 +408,13 @@ int uxc_free_null_cmpx(UX_Container_Cmpx *cont);
 int uxc_copy(const UX_Container *cont, UX_Container *out);
 int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out);
 
-/* sets given value into given matrix in given continer */
-int uxc_set_val(UX_Container cont, int matrix, int32_t i, int32_t j,
+/* sets given value into given matrix in given continer
+ * not takes container as a pointer because 
+ */
+int uxc_set_val(UX_Container *cont, int64_t matrix, int32_t i, int32_t j,
     double val
 );
-int uxc_set_val_cmpx(UX_Container_Cmpx cont, int matrix, int32_t i, int32_t j,
+int uxc_set_val_cmpx(UX_Container_Cmpx *cont, int64_t matrix, int32_t i, int32_t j,
     double real_val, double imag_val
 );
 
@@ -447,18 +449,18 @@ int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m);
 
 /* seta a container that includes n piece of ixj matrix */
 int uxc_setCont_n_sameSize_matrix(
-    UX_Container *cont, int n, int32_t rows, int32_t cols
+    UX_Container *cont, int32_t n, int32_t rows, int32_t cols
 );
 int uxc_setCont_n_sameSize_matrix_cmpx(
-    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+    UX_Container_Cmpx *cont, int32_t n, int32_t rows, int32_t cols
 );
 
 /* adds n piece of ixj matrix into cont */
 int uxc_add_n_sameSize_matrix(
-    UX_Container *cont, int n, int32_t rows, int32_t cols
+    UX_Container *cont, int32_t n, int32_t rows, int32_t cols
 );
 int uxc_add_n_sameSize_matrix_cmpx(
-    UX_Container_Cmpx *cont, int n, int32_t rows, int32_t cols
+    UX_Container_Cmpx *cont, int32_t n, int32_t rows, int32_t cols
 );
 
 /* copies a into comb and adds b
