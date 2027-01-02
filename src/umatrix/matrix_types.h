@@ -443,7 +443,7 @@ int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m);
  * every matrix
  */
 int uxc_remove_matrix(UX_Container *cont, U_Matrix_X *m);
-int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m);
+int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m);
 
 /* seta a container that includes n piece of ixj matrix */
 int uxc_setCont_n_sameSize_matrix(

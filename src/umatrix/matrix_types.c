@@ -1638,7 +1638,7 @@ int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m){
 }
 
 int uxc_remove_matrix(UX_Container *cont, U_Matrix_X *m);
-int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m);
+int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m);
 
 int uxc_setCont_n_sameSize_matrix(
     UX_Container *cont, int n, int32_t rows, int32_t cols

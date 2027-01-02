@@ -352,22 +352,30 @@ int ux_identity_cmpx(U_Matrix_X_Cmpx *m);
 int ux_transpose(U_Matrix_X *T, const U_Matrix_X a);
 int ux_transpose_cmpx(U_Matrix_X_Cmpx *T, const U_Matrix_X_Cmpx a);
 
+
 /* 
  * BASIC MATRIX OPERATIONS
  */
 
 
-int ux_add(U_Matrix_X *c, const U_Matrix_X *a, const U_Matrix_X *b);
+int ux_add(U_Matrix_X *c,
+    const U_Matrix_X *a, const U_Matrix_X *b);
+int ux_add_cmpx(U_Matrix_X_Cmpx *c,
+    const U_Matrix_X_Cmpx *a, const U_Matrix_X_Cmpx *b);
 
-int ux_sub(U_Matrix_X *c, const U_Matrix_X*a, const U_Matrix_X *b);
+int ux_sub(U_Matrix_X *c,
+    const U_Matrix_X*a, const U_Matrix_X *b);
+int ux_sub_cmpx(U_Matrix_X_Cmpx *c,
+    const U_Matrix_X_Cmpx *a, const U_Matrix_X_Cmpx *b);
 
 int ux_scale(U_Matrix_X *b, const U_Matrix_X *a, double k);
-
 int ux_scale_cmpx(U_Matrix_X *b, const U_Matrix_X *a, 
-    double k_real, double k_imag
-);
+    double k_real, double k_imag);
 
-int ux_mult(U_Matrix_X *c, const U_Matrix_X *a, const U_Matrix_X *b);
+int ux_mult(U_Matrix_X *c,
+    const U_Matrix_X *a, const U_Matrix_X *b);
+int ux_mult_cmpx(U_Matrix_X_Cmpx *c,
+    const U_Matrix_X_Cmpx *a, const U_Matrix_X_Cmpx *b);
 
 
 
@@ -407,15 +415,3 @@ int uxc_transpose_cmpx(UX_Container_Cmpx *cont, int32_t a, int32_t T);
  * BASIC MATRIX OPERATIONS
  */
 
-
-int uxc_add(UX_Container *cont, int c, int a, int *b);
-
-int uxc_sub(UX_Container *cont, int c, int a, int b);
-
-int uxc_scale(UX_Container *cont, int b, int a, double k);
-
-int uxc_scale_cmpx(UX_Container *cont, int b, int a, 
-    double k_real, double k_imag
-);
-
-int uxc_mult(UX_Container *cont, int c, int a, int b);
