@@ -450,41 +450,48 @@ int u_copy(const U_Matrix *m, U_Matrix *out){
 	out->data_imag = NULL;
 	out->row_idx = NULL;
 	out->col_idx = NULL;
-
-	out->data = um_dup_array(m->data, m->capacity,
-		used, (size_t)vals_per_elem * sizeof(*m->data)
-	);
+	
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(m->data, m->capacity, NULL,
+		used, (size_t)vals_per_elem * sizeof(*m->data));
+	out->data = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 	int ok = (out->data != NULL);
 
 	if(ok && m->data_imag != NULL){
-		out->data_imag = um_dup_array(m->data_imag, m->capacity, used,
-			sizeof(*m->data_imag)
-		);
+		temp = um_dup_array(m->data_imag, m->capacity,
+			NULL, used, sizeof(*m->data_imag));
+		out->data_imag = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 		ok = (out->data_imag != NULL);
 	}
 	if(ok && m->row_idx != NULL){
 		if(m->storage == S_SPARSE_CSR && m->sorted != 0){
 			const int64_t n_ptr = (int64_t)m->rows + 1;
-			out->row_ptr = um_dup_array(m->row_ptr, n_ptr, n_ptr,
+			temp = um_dup_array(m->row_ptr, n_ptr, NULL, n_ptr,
 				sizeof(*m->row_ptr)
 			);
+			out->row_ptr = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 			ok = (out->row_ptr != NULL);
 		} else if(m->storage == S_SPARSE_CSR){
-			out->row_ptr = um_dup_array(m->row_ptr, m->capacity, used,
-				sizeof(*m->row_ptr)
-			);
+			temp = um_dup_array(m->row_ptr, m->capacity, NULL, used,
+				sizeof(*m->row_ptr));
+			out->row_ptr = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 			ok = (out->row_ptr != NULL);
 		} else {
-			out->row_idx = um_dup_array(m->row_idx, m->capacity, used,
-				sizeof(*m->row_idx)
-			);
+			temp = um_dup_array(m->row_idx, m->capacity, NULL, used,
+				sizeof(*m->row_idx));
+			out->row_idx = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 			ok = (out->row_idx != NULL);
 		}
 	}
 	if(ok && m->col_idx != NULL){
-		out->col_idx = um_dup_array(m->col_idx, m->capacity, used,
-			sizeof(*m->col_idx)
-		);
+		temp = um_dup_array(m->col_idx, m->capacity, NULL, used,
+			sizeof(*m->col_idx));
+		out->col_idx = temp.kind == RETURN_DUP_ARR_ERR ? 
+				NULL : temp.values.arrptr;
 		ok = (out->col_idx != NULL);
 	}
 
@@ -951,7 +958,10 @@ int ux_copy(const U_Matrix_X *m, U_Matrix_X *out){
 	*out = (U_Matrix_X){0};
 
 	const int64_t count = (int64_t)m->rows * m->cols;
-	out->data = um_dup_array(m->data, count, count, sizeof(*m->data));
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(m->data, count, NULL, count, 
+		sizeof(*m->data));
+	out->data = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy %dx%d small matrix",
 			m->rows, m->cols
@@ -979,11 +989,15 @@ int ux_copy_cmpx(const U_Matrix_X_Cmpx *m, U_Matrix_X_Cmpx *out){
 	const int is_soa = (m->data_imag != NULL);
 	const int64_t n_data = is_soa ? count : 2 * count;
 
-	out->data = um_dup_array(m->data, n_data, n_data, sizeof(*m->data));
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(m->data, n_data, NULL, n_data, 
+		sizeof(*m->data));
+	out->data = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->data != NULL && is_soa){
-		out->data_imag = um_dup_array(m->data_imag, count, count,
-			sizeof(*m->data_imag)
-		);
+		temp = um_dup_array(m->data_imag, count, NULL, count,
+			sizeof(*m->data_imag));
+		out->data_imag = temp.kind == RETURN_DUP_ARR_ERR ? 
+			NULL : temp.values.arrptr;
 		if(out->data_imag == NULL){
 			um_free(out->data);
 			out->data = NULL;
@@ -1198,9 +1212,10 @@ int uxc_copy(const UX_Container *cont, UX_Container *out){
 	*out = (UX_Container){0};
 	out->matrix_num = cont->matrix_num;
 	
-	out->matrices = um_dup_array(
-		cont->matrices, cont->matrix_num, cont->matrix_num, sizeof(U_Matrix_X)
-	);
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(cont->matrices, cont->matrix_num,
+		NULL, cont->matrix_num, sizeof(U_Matrix_X));
+	out->matrices = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->matrices == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
 		uxc_free_null(out);
@@ -1212,7 +1227,10 @@ int uxc_copy(const UX_Container *cont, UX_Container *out){
 		size += (int64_t)cont->matrices[i].rows * cont->matrices[i].cols;
 	}
 	out->total_data_num = size;
-	out->data = um_dup_array(cont->data, size, size, sizeof(double));
+	temp = um_dup_array(cont->data, size, NULL, size,
+		sizeof(double));
+	out->data = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
 		uxc_free_null(out);
@@ -1246,9 +1264,11 @@ int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out){
 	*out = (UX_Container_Cmpx){0};
 	out->matrix_num = cont->matrix_num;
 	
-	out->matrices = um_dup_array(
-		cont->matrices, cont->matrix_num, cont->matrix_num, sizeof(U_Matrix_X_Cmpx)
-	);
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(
+		cont->matrices, cont->matrix_num, NULL, cont->matrix_num, 
+		sizeof(U_Matrix_X_Cmpx));
+	out->matrices = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->matrices == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
 		uxc_free_null_cmpx(out);
@@ -1263,16 +1283,18 @@ int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out){
 	if(cont->data_imag == NULL){
 		size *= 2;
 	}
-	out->data = um_dup_array(cont->data, size, size, sizeof(double));
+	temp = um_dup_array(cont->data, size, NULL, size, sizeof(double));
+	out->data = temp.kind == RETURN_DUP_ARR_ERR ? 
+		NULL : temp.values.arrptr;
 	if(out->data == NULL){
 		UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
 		uxc_free_null_cmpx(out);
 		return 0;
 	}
 	if(cont->data_imag != NULL){
-		out->data_imag = um_dup_array(
-			cont->data_imag, size, size, sizeof(double)
-		);
+		temp = um_dup_array(cont->data_imag, size, NULL, size, sizeof(double));
+		out->data_imag = temp.kind == RETURN_DUP_ARR_ERR ? 
+			NULL : temp.values.arrptr;
 		if(out->data_imag == NULL){
 			UM_ASSERT_MSG_MEMORY(0, "failed to copy container");
 			uxc_free_null_cmpx(out);
@@ -1505,9 +1527,9 @@ int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m){
 		return 0;
 	}
 	cont->matrices[cont->matrix_num] = *m;
-	um_dup_array(&cont->data[cont->total_data_num], 0, (matr_size), 
-		sizeof(double)
-	);
+	TAGGED_RETURN_DUP_ARR temp = um_dup_array(&cont->data[cont->total_data_num], 
+		m->rows * m->cols, NULL, (matr_size), sizeof(double));
+	if(temp.kind == RETURN_DUP_ARR_ERR) return 0;
 	cont->matrices[cont->matrix_num].data = &cont->data[cont->total_data_num];
 	cont->matrix_num ++;
 	cont->total_data_num += matr_size;
@@ -1525,7 +1547,6 @@ int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m){
 	}
 	const int does_fit = (cont->data_imag == NULL && m->data_imag == NULL)
 		|| (cont->data_imag != NULL && m->data_imag != NULL);
-	const int dominates_as_SoA = (cont->data != NULL);
 	
 	// if container and matrix fits and both SoA
 	cont->matrices = um_realloc_array(cont->matrices, cont->matrix_num,
