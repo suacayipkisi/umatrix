@@ -198,8 +198,7 @@ int u_set_val(U_Matrix *m, int32_t i, int32_t j, double val);
 
 /* set a complex value in asparse matrix
  * - overrides values in dense, adds values in sparse
- * - breaks sorted COO matrix sorting, returns error value for sorted COO
- * 
+ * - breaks COO matrix sign situation, returns error value for sorted CSR
  */
 int u_set_val_cmpx(U_Matrix *m, int32_t i, int32_t j,
     double real_val, double imag_val
@@ -383,8 +382,8 @@ typedef struct UX_Container_Cmpx{
 /* reaches values too fast, assumes givem matrix and container does not
  * have any problem
  */
-double *uxc_at(UX_Container cont, int64_t matrix_num, int32_t i, int32_t j);
-double *uxc_at_cmpx(UX_Container_Cmpx cont, int64_t matrix_num, 
+double *uxc_at(UX_Container *cont, int64_t matrix_num, int32_t i, int32_t j);
+double *uxc_at_cmpx(UX_Container_Cmpx *cont, int64_t matrix_num, 
     int32_t i, int32_t j
 );
 

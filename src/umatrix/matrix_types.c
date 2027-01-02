@@ -24,7 +24,16 @@ int u_grow(U_Matrix *m){
 	if(m->capacity > (int64_t)((double)INT64_MAX / 1.5)){
 		return 0;
 	}
-	if(0 == u_grow_for(m, (int64_t)((double)m->capacity * 1.5))){
+	// must check if capacity is lower than two because um_grow_capacity
+	// accepts at least 2 (growing 1.5x as int)
+	// then we have to satisfy size of the U_Matrix min 9 (library assumpton)
+	if(m->capacity < 2 && m->capacity >= 0){
+		if(0 == u_reserve(m, 9)){
+			UM_ASSERT_MSG_MEMORY(0, 
+				"fail while icreasing capacity of a matrix");
+			return 0;
+		}
+	} else if(0 == u_grow_for(m, (int64_t)((double)m->capacity * 1.5))){
 		return 0;
 	};
 	
@@ -1076,17 +1085,17 @@ int ux_convert_to_cmpx(U_Matrix_X *m, U_Matrix_X_Cmpx *m_cmpx, int isSoA);
 
 
 
-double *uxc_at(UX_Container cont, int64_t matrix_num, int32_t i, int32_t j){
-	double *data_addr = cont.matrices[matrix_num].data;
-	return &data_addr[(int64_t)i * cont.matrices[matrix_num].cols + j];
+double *uxc_at(UX_Container *cont, int64_t matrix_num, int32_t i, int32_t j){
+	double *data_addr = cont->matrices[matrix_num].data;
+	return &data_addr[(int64_t)i * cont->matrices[matrix_num].cols + j];
 }
 
-double *uxc_at_cmpx(UX_Container_Cmpx cont, int64_t matrix_num,
+double *uxc_at_cmpx(UX_Container_Cmpx *cont, int64_t matrix_num,
 	int32_t i, int32_t j
 ){
-	U_Matrix_X_Cmpx *matr = &cont.matrices[matrix_num];
-	double *data_addr = cont.matrices[matrix_num].data;
-	if(cont.data_imag == NULL){
+	U_Matrix_X_Cmpx *matr = &cont->matrices[matrix_num];
+	double *data_addr = cont->matrices[matrix_num].data;
+	if(cont->data_imag == NULL){
 		return &data_addr[2 * ((int64_t)i * matr->cols + j)];
 	}
 	return &data_addr[(int64_t)i * matr->cols + j];
@@ -1133,6 +1142,11 @@ int uxc_init_cmpx(
 ){
 	if(cont == NULL){
 		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	if(rows <= 0 || cols <= 0){
+		UM_ASSERT_BOUNDS(0,
+			"rows or cols of a matrix cannot be zero or negative");
 		return 0;
 	}
 	*cont = (UX_Container_Cmpx){0};
@@ -1325,6 +1339,10 @@ int uxc_copy_cmpx(const UX_Container_Cmpx *cont, UX_Container_Cmpx *out){
 int uxc_set_val(UX_Container *cont, int64_t matrix, int32_t i, int32_t j,
 	double val
 ){
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
 	if(cont->data == NULL || cont->matrices == NULL){
 		UM_ASSERT_NOT_NULL(cont->data);
 		UM_ASSERT_NOT_NULL(cont->matrices);
@@ -1355,7 +1373,11 @@ int uxc_set_val(UX_Container *cont, int64_t matrix, int32_t i, int32_t j,
 int uxc_set_val_cmpx(UX_Container_Cmpx *cont, int64_t matrix, int32_t i, int32_t j,
     double real_val, double imag_val
 ){
-	if(cont->data == NULL || cont->matrices){
+	if(cont == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		return 0;
+	}
+	if(cont->data == NULL || cont->matrices == NULL){
 		UM_ASSERT_NOT_NULL(cont->data);
 		UM_ASSERT_NOT_NULL(cont->matrices);
 		return 0;
@@ -1395,7 +1417,7 @@ int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols){
 		UM_ASSERT_NOT_NULL(cont);
 		return 0;
 	}
-	if(cont->data == NULL || cont->matrices){
+	if(cont->data == NULL || cont->matrices == NULL){
 		UM_ASSERT_NOT_NULL(cont->data);
 		UM_ASSERT_NOT_NULL(cont->matrices);
 		return 0;
@@ -1445,12 +1467,14 @@ int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols){
 		UM_ASSERT_NOT_NULL(cont);
 		return 0;
 	}
-	if(cont->data == NULL){
-		UM_ASSERT_NOT_NULL(cont->data);
+	if(rows <= 0 || cols <= 0){
+		UM_ASSERT_BOUNDS(0,
+			"rows or cols of a matrix cannot be zero or negative");
 		return 0;
 	}
-	if(rows < 0 || cols < 0){
-		UM_ASSERT_BOUNDS(0, "rows or cols of a matrix cannot be negative");
+	if(cont->data == NULL || cont->matrices){
+		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(cont->matrices);
 		return 0;
 	}
 	

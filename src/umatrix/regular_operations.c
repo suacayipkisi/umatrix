@@ -369,7 +369,7 @@ int ux_sub_cmpx(U_Matrix_X_Cmpx *c,
     const U_Matrix_X_Cmpx *a, const U_Matrix_X_Cmpx *b);
 
 int ux_scale(U_Matrix_X *b, const U_Matrix_X *a, double k);
-int ux_scale_cmpx(U_Matrix_X *b, const U_Matrix_X *a, 
+int ux_scale_cmpx(U_Matrix_X_Cmpx *b, const U_Matrix_X_Cmpx *a, 
     double k_real, double k_imag);
 
 int ux_mult(U_Matrix_X *c,
@@ -393,23 +393,19 @@ int ux_mult_cmpx(U_Matrix_X_Cmpx *c,
 
 
 
-/* fill matrix with a value */
-int uxc_fill(UX_Container *cont, int32_t m, double val);
-int uxc_fill_cmpx(UX_Container_Cmpx *cont, int32_t m,
+int uxc_fill(UX_Container *cont, int64_t m, double val);
+int uxc_fill_cmpx(UX_Container_Cmpx *cont, int64_t m,
     double real_val, double imag_val
 );
 
-/* fill all values in matrix as zero */
-int uxc_zeros(UX_Container *cont, int32_t m);
-int uxc_zeros_cmpx(UX_Container_Cmpx *cont, int32_t m);
+int uxc_zeros(UX_Container *cont, int64_t m);
+int uxc_zeros_cmpx(UX_Container_Cmpx *cont, int64_t m);
 
-/* set matrix as identity matrix */
-int uxc_identity(UX_Container *cont, int32_t m);
-int uxc_identity_cmpx(UX_Container_Cmpx *cont, int32_t m);
+int uxc_identity(UX_Container *cont, int64_t m);
+int uxc_identity_cmpx(UX_Container_Cmpx *cont, int64_t m);
 
-/* transpose the matrix */
-int uxc_transpose(UX_Container *cont, int32_t a, int32_t T);
-int uxc_transpose_cmpx(UX_Container_Cmpx *cont, int32_t a, int32_t T);
+int uxc_transpose(UX_Container *cont, int64_t a, int64_t T);
+int uxc_transpose_cmpx(UX_Container_Cmpx *cont, int64_t a, int64_t T);
 
 /* 
  * BASIC MATRIX OPERATIONS
