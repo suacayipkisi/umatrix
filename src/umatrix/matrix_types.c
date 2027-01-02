@@ -1480,12 +1480,123 @@ int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols){
 	return 1;
 }
 
-int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m,
-    int32_t rows, int32_t cols
-);
-int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m,
-    int32_t rows, int32_t cols
-);
+int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m){
+	if(cont == NULL || m == NULL || cont->data == NULL || m->data == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(m);
+		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(m->data);
+		return 0;
+	}
+	cont->matrices = um_realloc_array(cont->matrices, cont->matrix_num,
+			cont->matrix_num + 1, sizeof(U_Matrix_X)); 
+	if(cont -> matrices == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "container matrices reallocation failed while \
+								adding a matrix into a contaienr");
+		return 0;
+	}
+	const int64_t matr_size =  m->rows * m->cols;
+	cont -> data = um_realloc_array(cont->data, 
+			cont->total_data_num, cont->total_data_num + (matr_size),
+			sizeof(double));
+	if(cont->data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
+								adding a matrix into a container");
+		return 0;
+	}
+	cont->matrices[cont->matrix_num] = *m;
+	um_dup_array(&cont->data[cont->total_data_num], 0, (matr_size), 
+		sizeof(double)
+	);
+	cont->matrices[cont->matrix_num].data = &cont->data[cont->total_data_num];
+	cont->matrix_num ++;
+	cont->total_data_num += matr_size;
+	
+	return 1;
+}
+
+int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m){
+	if(cont == NULL || m == NULL || cont->data == NULL || m->data == NULL){
+		UM_ASSERT_NOT_NULL(cont);
+		UM_ASSERT_NOT_NULL(m);
+		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(m->data);
+		return 0;
+	}
+	const int does_fit = (cont->data_imag == NULL && m->data_imag == NULL)
+		|| (cont->data_imag != NULL && m->data_imag != NULL);
+	const int dominates_as_SoA = (cont->data != NULL);
+	
+	// if container and matrix fits and both SoA
+	cont->matrices = um_realloc_array(cont->matrices, cont->matrix_num,
+			cont->matrix_num + 1, sizeof(U_Matrix_X_Cmpx));
+	if(cont->matrices == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "container matrices reallocation failed while \
+								adding a matrix into a contaienr");
+		return 0;
+	}
+	
+	const int64_t matr =  m->rows * m->cols * (m->data_imag == NULL ? 2 : 1);
+	const int64_t size = cont->total_data_num * 
+		(cont->data_imag == NULL ? 2 : 1);
+	if(does_fit){
+		cont->data = um_realloc_array(cont->data, size, size + matr,
+			sizeof(double));
+		if(cont->data == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
+									adding a matrix into a container");
+			return 0;
+		}
+	}
+	if(does_fit){
+		const TAGGED_RETURN_DUP_ARR returnval = um_dup_array(
+			m->data, matr, m->data, matr, sizeof(double));
+		
+		if(returnval.kind == RETURN_DUP_ARR_ERR) return 0;
+	} else if(m->data_imag == NULL){
+		cont->data = um_realloc_array(cont->data, cont->total_data_num,
+			cont->total_data_num + (matr / 2), sizeof(double));
+		if(cont->data == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
+									adding a matrix into a container");
+			return 0;
+		}
+		cont ->data_imag = um_realloc_array(cont->data_imag, 
+			cont->total_data_num, cont->total_data_num + (matr / 2),
+			sizeof(double));
+		if(cont->data_imag == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "container data_imag reallocation failed \
+									while adding a matrix into a container");
+			return 0;
+		}
+		for(int64_t i = 0; i < matr/2; ++i){
+			cont->data[cont->total_data_num + i] = m->data[2 * i];
+			cont->data_imag[cont->total_data_num + i] = m->data[2 * i + 1];
+		}
+	} else{
+		cont->data = um_realloc_array(cont->data, size, size + matr * 2, 
+			sizeof(double));
+		if(cont->data == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
+									adding a matrix into a container");
+			return 0;
+		}
+		for(int64_t i = 0; i < matr; ++ i){
+			cont->data[cont->total_data_num * 2 + i * 2] = m->data[i];
+			cont->data[cont->total_data_num * 2 + i * 2 + 1] = m->data_imag[i];
+		}
+	}
+	
+	cont->matrices[cont->matrix_num] = *m;
+	cont->matrices[cont->matrix_num].data = &cont->data[cont->total_data_num
+		* (cont->data_imag == NULL ? 2 : 1)];
+	cont->matrices[cont->matrix_num].data_imag = 
+		(cont->data_imag == NULL ? 
+			NULL : &cont->data_imag[cont->total_data_num]);
+	cont->matrix_num ++;
+	cont->total_data_num += m->rows * m->cols;
+	return 1;
+}
 
 int uxc_remove_matrix(UX_Container *cont, U_Matrix_X *m);
 int uxc_remove_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m);

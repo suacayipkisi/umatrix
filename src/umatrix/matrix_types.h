@@ -413,13 +413,13 @@ int uxc_set_val_cmpx(UX_Container_Cmpx cont, int matrix, int32_t i, int32_t j,
 int uxc_set_matrix(UX_Container *cont, int32_t rows, int32_t cols);
 int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols);
 
-/* adds only one ixj matrix into end of the container */
-int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m,
-    int32_t rows, int32_t cols
-);
-int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X *m,
-    int32_t rows, int32_t cols
-);
+/* adds only one ixj matrix into end of the container
+ * assumes sended matrix does not broken (row and columns sizes are right)
+ * - if matrix and continer SoA situation does not fits(one is SoA, other is
+ * not), then container dominates the situation. Also data copy becomes slower.
+ */
+int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m);
+int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m);
 
 /* removes only one ixj matrix from end of the container
  * 
