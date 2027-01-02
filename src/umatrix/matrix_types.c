@@ -1482,116 +1482,158 @@ int uxc_set_matrix_cmpx(UX_Container_Cmpx *cont, int32_t rows, int32_t cols){
 }
 
 int uxc_add_matrix(UX_Container *cont, U_Matrix_X *m){
-	if(cont == NULL || m == NULL || cont->data == NULL || m->data == NULL){
+	if(cont == NULL || m == NULL){
 		UM_ASSERT_NOT_NULL(cont);
 		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if(cont->data == NULL || cont->matrices == NULL || m->data == NULL){
 		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(cont->matrices);
 		UM_ASSERT_NOT_NULL(m->data);
 		return 0;
 	}
-	cont->matrices = um_realloc_array(cont->matrices, cont->matrix_num,
-			cont->matrix_num + 1, sizeof(U_Matrix_X)); 
-	if(cont -> matrices == NULL){
-		UM_ASSERT_MSG_MEMORY(0, "container matrices reallocation failed while \
-								adding a matrix into a contaienr");
+	if(m->rows <= 0 || m->cols <= 0){
+		UM_ASSERT_BOUNDS(0,
+			"rows or cols of a matrix cannot be zero or negative");
 		return 0;
 	}
-	const int64_t matr_size =  m->rows * m->cols;
-	cont -> data = um_realloc_array(cont->data, 
-			cont->total_data_num, cont->total_data_num + (matr_size),
-			sizeof(double));
-	if(cont->data == NULL){
-		UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
-								adding a matrix into a container");
+	
+	const int64_t matr_size = (int64_t)m->rows * m->cols;
+	const int64_t old_total = cont->total_data_num;
+	
+	/* old buffers stay valid in the container if a reallocation fails */
+	U_Matrix_X *new_matrices = um_realloc_array(cont->matrices,
+		cont->matrix_num, cont->matrix_num + 1, sizeof(U_Matrix_X));
+	if(new_matrices == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to grow container matrices");
 		return 0;
 	}
-	cont->matrices[cont->matrix_num] = *m;
-	if(um_dup_array(&cont->data[cont->total_data_num],
-		m->rows * m->cols, NULL, (matr_size), sizeof(double)) == NULL) return 0;
-	cont->matrices[cont->matrix_num].data = &cont->data[cont->total_data_num];
-	cont->matrix_num ++;
+	cont->matrices = new_matrices;
+	
+	double *new_data = um_realloc_array(cont->data,
+		old_total, old_total + matr_size, sizeof(double));
+	if(new_data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to grow container data");
+		return 0;
+	}
+	cont->data = new_data;
+	
+	int64_t datasize = 0;
+	for(int64_t i = 0; i < cont->matrix_num; ++i){
+		cont->matrices[i].data = &cont->data[datasize];
+		datasize += (int64_t)cont->matrices[i].rows * cont->matrices[i].cols;
+	}
+	
+	if(um_dup_array(m->data, matr_size, &cont->data[old_total],
+		matr_size, sizeof(double)) == NULL){
+		return 0;
+	}
+	cont->matrices[cont->matrix_num] = (U_Matrix_X){
+		.rows = m->rows, .cols = m->cols, .data = &cont->data[old_total]
+	};
+	cont->matrix_num += 1;
 	cont->total_data_num += matr_size;
 	
 	return 1;
 }
 
 int uxc_add_matrix_cmpx(UX_Container_Cmpx *cont, U_Matrix_X_Cmpx *m){
-	if(cont == NULL || m == NULL || cont->data == NULL || m->data == NULL){
+	if(cont == NULL || m == NULL){
 		UM_ASSERT_NOT_NULL(cont);
 		UM_ASSERT_NOT_NULL(m);
+		return 0;
+	}
+	if(cont->data == NULL || cont->matrices == NULL || m->data == NULL){
 		UM_ASSERT_NOT_NULL(cont->data);
+		UM_ASSERT_NOT_NULL(cont->matrices);
 		UM_ASSERT_NOT_NULL(m->data);
 		return 0;
 	}
-	const int does_fit = (cont->data_imag == NULL && m->data_imag == NULL)
-		|| (cont->data_imag != NULL && m->data_imag != NULL);
-	
-	// if container and matrix fits and both SoA
-	cont->matrices = um_realloc_array(cont->matrices, cont->matrix_num,
-			cont->matrix_num + 1, sizeof(U_Matrix_X_Cmpx));
-	if(cont->matrices == NULL){
-		UM_ASSERT_MSG_MEMORY(0, "container matrices reallocation failed while \
-								adding a matrix into a contaienr");
+	if(m->rows <= 0 || m->cols <= 0){
+		UM_ASSERT_BOUNDS(0,
+			"rows or cols of a matrix cannot be zero or negative");
 		return 0;
 	}
 	
-	const int64_t matr =  m->rows * m->cols * (m->data_imag == NULL ? 2 : 1);
-	const int64_t size = cont->total_data_num * 
-		(cont->data_imag == NULL ? 2 : 1);
-	if(does_fit){
-		cont->data = um_realloc_array(cont->data, size, size + matr,
-			sizeof(double));
-		if(cont->data == NULL){
-			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
-									adding a matrix into a container");
-			return 0;
-		}
+	const int64_t count = (int64_t)m->rows * m->cols;
+	const int64_t old_total = cont->total_data_num;
+	const int64_t soa = cont->data_imag == NULL ? 2 : 1;
+	
+	/* old buffers stay valid in the container if a reallocation fails */
+	U_Matrix_X_Cmpx *new_matrices = um_realloc_array(cont->matrices,
+		cont->matrix_num, cont->matrix_num + 1, sizeof(U_Matrix_X_Cmpx));
+	if(new_matrices == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to grow container matrices");
+		return 0;
 	}
-	if(does_fit){
-		if(um_dup_array(m->data, matr, m->data, matr, sizeof(double)) == NULL)
-			return 0;
-	} else if(m->data_imag == NULL){
-		cont->data = um_realloc_array(cont->data, cont->total_data_num,
-			cont->total_data_num + (matr / 2), sizeof(double));
-		if(cont->data == NULL){
-			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
-									adding a matrix into a container");
-			return 0;
-		}
-		cont ->data_imag = um_realloc_array(cont->data_imag, 
-			cont->total_data_num, cont->total_data_num + (matr / 2),
-			sizeof(double));
-		if(cont->data_imag == NULL){
-			UM_ASSERT_MSG_MEMORY(0, "container data_imag reallocation failed \
-									while adding a matrix into a container");
-			return 0;
-		}
-		for(int64_t i = 0; i < matr/2; ++i){
-			cont->data[cont->total_data_num + i] = m->data[2 * i];
-			cont->data_imag[cont->total_data_num + i] = m->data[2 * i + 1];
-		}
-	} else{
-		cont->data = um_realloc_array(cont->data, size, size + matr * 2, 
-			sizeof(double));
-		if(cont->data == NULL){
-			UM_ASSERT_MSG_MEMORY(0, "container data reallocation failed while \
-									adding a matrix into a container");
+	cont->matrices = new_matrices;
+	
+	double *new_data = um_realloc_array(cont->data,
+		old_total * soa, (old_total + count) * soa, sizeof(double));
+	if(new_data == NULL){
+		UM_ASSERT_MSG_MEMORY(0, "failed to grow container data");
+		return 0;
+	}
+	cont->data = new_data;
+	
+	int64_t datasize = 0;
+	for(int64_t i = 0; i < cont->matrix_num; ++i){
+		cont->matrices[i].data = &cont->data[datasize * soa];
+		datasize += (int64_t)cont->matrices[i].rows * cont->matrices[i].cols;
+	}
+	
+	if(cont->data_imag != NULL){
+		double *new_imag = um_realloc_array(cont->data_imag,
+			old_total, old_total + count, sizeof(double));
+		if(new_imag == NULL){
+			UM_ASSERT_MSG_MEMORY(0, "failed to grow container imag data");
 			return 0;
 		}
-		for(int64_t i = 0; i < matr; ++ i){
-			cont->data[cont->total_data_num * 2 + i * 2] = m->data[i];
-			cont->data[cont->total_data_num * 2 + i * 2 + 1] = m->data_imag[i];
+		cont->data_imag = new_imag;
+		
+		datasize = 0;
+		for(int64_t i = 0; i < cont->matrix_num; ++i){
+			cont->matrices[i].data_imag = &cont->data_imag[datasize];
+			datasize += (int64_t)cont->matrices[i].rows
+							* cont->matrices[i].cols;
 		}
 	}
 	
-	cont->matrices[cont->matrix_num] = *m;
-	cont->matrices[cont->matrix_num].data = &cont->data[cont->total_data_num
-		* (cont->data_imag == NULL ? 2 : 1)];
-	cont->matrices[cont->matrix_num].data_imag = 
-		(cont->data_imag == NULL ? 
-			NULL : &cont->data_imag[cont->total_data_num]);
-	cont->matrix_num ++;
-	cont->total_data_num += m->rows * m->cols;
+	if(cont->data_imag == NULL && m->data_imag == NULL){
+		if(um_dup_array(m->data, count * 2, &cont->data[old_total * 2],
+			count * 2, sizeof(double)) == NULL){
+			return 0;
+		}
+	} else if(cont->data_imag != NULL && m->data_imag != NULL){
+		if(um_dup_array(m->data, count, &cont->data[old_total],
+			count, sizeof(double)) == NULL){
+			return 0;
+		}
+		if(um_dup_array(m->data_imag, count, &cont->data_imag[old_total],
+			count, sizeof(double)) == NULL){
+			return 0;
+		}
+	} else if(m->data_imag == NULL){
+		for(int64_t i = 0; i < count; ++i){
+			cont->data[old_total + i] = m->data[2 * i];
+			cont->data_imag[old_total + i] = m->data[2 * i + 1];
+		}
+	} else{
+		for(int64_t i = 0; i < count; ++i){
+			cont->data[old_total * 2 + i * 2] = m->data[i];
+			cont->data[old_total * 2 + i * 2 + 1] = m->data_imag[i];
+		}
+	}
+	
+	cont->matrices[cont->matrix_num] = (U_Matrix_X_Cmpx){
+		.rows = m->rows, .cols = m->cols,
+		.data = &cont->data[old_total * soa],
+		.data_imag = cont->data_imag == NULL
+			? NULL : &cont->data_imag[old_total]
+	};
+	cont->matrix_num += 1;
+	cont->total_data_num += count;
 	return 1;
 }
 
